@@ -32,4 +32,20 @@ class User extends Authenticatable
     {
         return $this->hasRole(UserRole::HqAdmin->value);
     }
+
+    public function roleEnum(): ?UserRole
+    {
+        foreach (UserRole::cases() as $role) {
+            if ($this->hasRole($role->value)) {
+                return $role;
+            }
+        }
+
+        return null;
+    }
+
+    public function homeRoute(): string
+    {
+        return $this->roleEnum()?->homeRoute() ?? 'login';
+    }
 }
