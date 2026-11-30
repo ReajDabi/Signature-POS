@@ -1,98 +1,15 @@
 <x-layouts.app title="Cross-Branch Reports" portal="hq">
     @php
-        $reportPresets = [
-            'mtd' => [
-                'label' => 'Nov 1–26, 2026',
-                'kpis' => [
-                    'gross' => '₱ 298,400.00',
-                    'discounts' => '₱ 13,650.00',
-                    'net' => '₱ 284,750.00',
-                    'commissions' => '₱ 35,840.00',
-                ],
-                'branchChart' => [
-                    'labels' => ['TCC · Center', 'APK · Apokon', 'VSV · Visayan Village'],
-                    'gross' => [127200, 96400, 74800],
-                    'net' => [121450, 91800, 71500],
-                    'commissions' => [15650, 11420, 8770],
-                ],
-                'topServices' => [
-                    ['name' => 'Hair Color (Full)', 'category' => 'Hair', 'qty' => 47, 'revenue' => 84600, 'formatted' => '₱ 84,600.00', 'share' => '29.7%'],
-                    ['name' => 'Gel Polish', 'category' => 'Nail', 'qty' => 144, 'revenue' => 64800, 'formatted' => '₱ 64,800.00', 'share' => '22.8%'],
-                    ['name' => 'Rebond', 'category' => 'Hair', 'qty' => 25, 'revenue' => 62500, 'formatted' => '₱ 62,500.00', 'share' => '21.9%'],
-                    ['name' => 'Foot Spa', 'category' => 'Nail', 'qty' => 87, 'revenue' => 43500, 'formatted' => '₱ 43,500.00', 'share' => '15.3%'],
-                    ['name' => 'Haircut (Women)', 'category' => 'Hair', 'qty' => 84, 'revenue' => 29350, 'formatted' => '₱ 29,350.00', 'share' => '10.3%'],
-                ],
-                'commissions' => [
-                    ['name' => 'Maria Santos (TCC)', 'rate' => '15%', 'items' => 68, 'paid' => 5400, 'unpaid' => 2280, 'total_fmt' => '₱ 7,680.00', 'status' => 'unpaid'],
-                    ['name' => 'Maria Santos (APK)', 'rate' => '15%', 'items' => 51, 'paid' => 4800, 'unpaid' => 980, 'total_fmt' => '₱ 5,780.00', 'status' => 'unpaid'],
-                    ['name' => 'Jun Reyes (TCC)', 'rate' => '12%', 'items' => 54, 'paid' => 3900, 'unpaid' => 1120, 'total_fmt' => '₱ 5,020.00', 'status' => 'unpaid'],
-                    ['name' => 'Ana Dela Cruz (APK)', 'rate' => '10%', 'items' => 62, 'paid' => 3150, 'unpaid' => 0, 'total_fmt' => '₱ 3,150.00', 'status' => 'paid'],
-                    ['name' => 'Liza Mendoza (VSV)', 'rate' => '10%', 'items' => 49, 'paid' => 2640, 'unpaid' => 420, 'total_fmt' => '₱ 3,060.00', 'status' => 'unpaid'],
-                ],
-            ],
-            'week' => [
-                'label' => 'Nov 20–26, 2026',
-                'kpis' => [
-                    'gross' => '₱ 108,200.00',
-                    'discounts' => '₱ 4,850.00',
-                    'net' => '₱ 103,350.00',
-                    'commissions' => '₱ 12,910.00',
-                ],
-                'branchChart' => [
-                    'labels' => ['TCC · Center', 'APK · Apokon', 'VSV · Visayan Village'],
-                    'gross' => [46200, 34900, 27100],
-                    'net' => [44100, 33300, 25950],
-                    'commissions' => [5620, 4120, 3170],
-                ],
-                'topServices' => [
-                    ['name' => 'Hair Color (Full)', 'category' => 'Hair', 'qty' => 18, 'revenue' => 32400, 'formatted' => '₱ 32,400.00', 'share' => '31.3%'],
-                    ['name' => 'Gel Polish', 'category' => 'Nail', 'qty' => 52, 'revenue' => 23400, 'formatted' => '₱ 23,400.00', 'share' => '22.6%'],
-                    ['name' => 'Rebond', 'category' => 'Hair', 'qty' => 9, 'revenue' => 22500, 'formatted' => '₱ 22,500.00', 'share' => '21.8%'],
-                    ['name' => 'Foot Spa', 'category' => 'Nail', 'qty' => 31, 'revenue' => 15500, 'formatted' => '₱ 15,500.00', 'share' => '15.0%'],
-                    ['name' => 'Haircut (Women)', 'category' => 'Hair', 'qty' => 27, 'revenue' => 9550, 'formatted' => '₱ 9,550.00', 'share' => '9.3%'],
-                ],
-                'commissions' => [
-                    ['name' => 'Maria Santos (TCC)', 'rate' => '15%', 'items' => 24, 'paid' => 1200, 'unpaid' => 1650, 'total_fmt' => '₱ 2,850.00', 'status' => 'unpaid'],
-                    ['name' => 'Maria Santos (APK)', 'rate' => '15%', 'items' => 18, 'paid' => 1100, 'unpaid' => 980, 'total_fmt' => '₱ 2,080.00', 'status' => 'unpaid'],
-                    ['name' => 'Jun Reyes (TCC)', 'rate' => '12%', 'items' => 19, 'paid' => 960, 'unpaid' => 840, 'total_fmt' => '₱ 1,800.00', 'status' => 'unpaid'],
-                    ['name' => 'Ana Dela Cruz (APK)', 'rate' => '10%', 'items' => 22, 'paid' => 1120, 'unpaid' => 0, 'total_fmt' => '₱ 1,120.00', 'status' => 'paid'],
-                    ['name' => 'Liza Mendoza (VSV)', 'rate' => '10%', 'items' => 17, 'paid' => 760, 'unpaid' => 420, 'total_fmt' => '₱ 1,180.00', 'status' => 'unpaid'],
-                ],
-            ],
-            'today' => [
-                'label' => 'Nov 26, 2026',
-                'kpis' => [
-                    'gross' => '₱ 18,450.00',
-                    'discounts' => '₱ 700.00',
-                    'net' => '₱ 17,750.00',
-                    'commissions' => '₱ 2,195.00',
-                ],
-                'branchChart' => [
-                    'labels' => ['TCC · Center', 'APK · Apokon', 'VSV · Visayan Village'],
-                    'gross' => [8150, 5850, 4450],
-                    'net' => [7850, 5600, 4300],
-                    'commissions' => [980, 695, 520],
-                ],
-                'topServices' => [
-                    ['name' => 'Hair Color (Full)', 'category' => 'Hair', 'qty' => 3, 'revenue' => 5400, 'formatted' => '₱ 5,400.00', 'share' => '30.4%'],
-                    ['name' => 'Rebond', 'category' => 'Hair', 'qty' => 2, 'revenue' => 5000, 'formatted' => '₱ 5,000.00', 'share' => '28.2%'],
-                    ['name' => 'Gel Polish', 'category' => 'Nail', 'qty' => 8, 'revenue' => 3600, 'formatted' => '₱ 3,600.00', 'share' => '20.3%'],
-                    ['name' => 'Foot Spa', 'category' => 'Nail', 'qty' => 4, 'revenue' => 2000, 'formatted' => '₱ 2,000.00', 'share' => '11.3%'],
-                    ['name' => 'Haircut (Women)', 'category' => 'Hair', 'qty' => 5, 'revenue' => 1750, 'formatted' => '₱ 1,750.00', 'share' => '9.8%'],
-                ],
-                'commissions' => [
-                    ['name' => 'Maria Santos (TCC)', 'rate' => '15%', 'items' => 4, 'paid' => 0, 'unpaid' => 580, 'total_fmt' => '₱ 580.00', 'status' => 'unpaid'],
-                    ['name' => 'Maria Santos (APK)', 'rate' => '15%', 'items' => 3, 'paid' => 0, 'unpaid' => 420, 'total_fmt' => '₱ 420.00', 'status' => 'unpaid'],
-                    ['name' => 'Jun Reyes (TCC)', 'rate' => '12%', 'items' => 3, 'paid' => 0, 'unpaid' => 360, 'total_fmt' => '₱ 360.00', 'status' => 'unpaid'],
-                    ['name' => 'Ana Dela Cruz (APK)', 'rate' => '10%', 'items' => 4, 'paid' => 275, 'unpaid' => 0, 'total_fmt' => '₱ 275.00', 'status' => 'paid'],
-                    ['name' => 'Liza Mendoza (VSV)', 'rate' => '10%', 'items' => 3, 'paid' => 0, 'unpaid' => 290, 'total_fmt' => '₱ 290.00', 'status' => 'unpaid'],
-                ],
-            ],
-        ];
+        $filters = $report['filters'];
+        $kpis = $report['kpis'];
+        $branches = $report['branches'];
+        $branchPerformance = $report['branch_performance'];
+        $topServices = $report['topServices'];
+        $commissions = $report['commissions'];
     @endphp
 
     <div
-        x-data="hqReportsWorkspace(@js($reportPresets))"
+        x-data="hqReportsWorkspace(@js($report))"
         class="space-y-8"
     >
         {{-- Group 1: Filter Bar & Financial Summary --}}
@@ -101,7 +18,7 @@
                 <x-slot:actions>
                     <button
                         type="button"
-                        x-on:click="exportNotice = `CSV exported for ${activePreset.label}.`"
+                        x-on:click="exportNotice = `CSV exported for {{ $report['label'] }}.`"
                         class="sig-btn-ghost inline-flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-medium cursor-pointer"
                     >
                         <x-ui.icon name="download" class="h-4 w-4 text-gold-accent" />
@@ -110,54 +27,123 @@
                 </x-slot:actions>
             </x-ui.section-heading>
 
-            <div class="sig-card rounded-2xl p-3.5 flex flex-wrap items-center justify-between gap-3">
-                <div class="inline-flex rounded-xl border border-theme bg-theme-elevated p-0.5 text-xs">
-                    <button
-                        type="button"
-                        x-on:click="setPreset('today')"
-                        :class="preset === 'today' ? 'bg-gold-soft text-gold-accent border border-theme-strong' : 'text-theme-secondary border border-transparent'"
-                        class="rounded-lg px-3 py-1.5 font-medium cursor-pointer transition"
+            <form method="GET" action="{{ route('hq.reports.index') }}" class="sig-card rounded-2xl p-3.5 flex flex-wrap items-center justify-between gap-3">
+                <div class="flex flex-wrap items-center gap-2.5">
+                    <select
+                        name="branch_id"
+                        onchange="this.form.submit()"
+                        aria-label="Filter by branch"
+                        class="sig-input rounded-xl px-3 py-1.5 text-xs"
                     >
-                        Today
-                    </button>
-                    <button
-                        type="button"
-                        x-on:click="setPreset('week')"
-                        :class="preset === 'week' ? 'bg-gold-soft text-gold-accent border border-theme-strong' : 'text-theme-secondary border border-transparent'"
-                        class="rounded-lg px-3 py-1.5 font-medium cursor-pointer transition"
-                    >
-                        7 Days
-                    </button>
-                    <button
-                        type="button"
-                        x-on:click="setPreset('mtd')"
-                        :class="preset === 'mtd' ? 'bg-gold-soft text-gold-accent border border-theme-strong' : 'text-theme-secondary border border-transparent'"
-                        class="rounded-lg px-3 py-1.5 font-medium cursor-pointer transition"
-                    >
-                        Month to Date
-                    </button>
+                        <option value="">All Branches</option>
+                        @foreach ($branches as $branch)
+                            <option value="{{ $branch['id'] }}" @selected($filters['branch_id'] === $branch['id'])>
+                                {{ $branch['code'] }} · {{ $branch['name'] }}
+                            </option>
+                        @endforeach
+                    </select>
+
+                    <div class="inline-flex rounded-xl border border-theme bg-theme-elevated p-0.5 text-xs">
+                        <button
+                            type="submit"
+                            name="preset"
+                            value="today"
+                            @class([
+                                'rounded-lg px-3 py-1.5 font-medium cursor-pointer transition',
+                                'bg-gold-soft text-gold-accent border border-theme-strong' => $filters['preset'] === 'today',
+                                'text-theme-secondary border border-transparent' => $filters['preset'] !== 'today',
+                            ])
+                        >
+                            Today
+                        </button>
+                        <button
+                            type="submit"
+                            name="preset"
+                            value="week"
+                            @class([
+                                'rounded-lg px-3 py-1.5 font-medium cursor-pointer transition',
+                                'bg-gold-soft text-gold-accent border border-theme-strong' => $filters['preset'] === 'week',
+                                'text-theme-secondary border border-transparent' => $filters['preset'] !== 'week',
+                            ])
+                        >
+                            7 Days
+                        </button>
+                        <button
+                            type="submit"
+                            name="preset"
+                            value="mtd"
+                            @class([
+                                'rounded-lg px-3 py-1.5 font-medium cursor-pointer transition',
+                                'bg-gold-soft text-gold-accent border border-theme-strong' => $filters['preset'] === 'mtd',
+                                'text-theme-secondary border border-transparent' => $filters['preset'] !== 'mtd',
+                            ])
+                        >
+                            Month to Date
+                        </button>
+                    </div>
                 </div>
 
                 <div class="flex flex-wrap items-center gap-2 text-xs">
-                    <input type="date" x-model="dateFrom" class="sig-input rounded-xl px-3 py-1.5 text-xs tabular-nums" aria-label="Start date">
+                    <input type="date" name="date_from" value="{{ $filters['date_from'] }}" class="sig-input rounded-xl px-3 py-1.5 text-xs tabular-nums" aria-label="Start date">
                     <span class="text-theme-muted">to</span>
-                    <input type="date" x-model="dateTo" class="sig-input rounded-xl px-3 py-1.5 text-xs tabular-nums" aria-label="End date">
+                    <input type="date" name="date_to" value="{{ $filters['date_to'] }}" class="sig-input rounded-xl px-3 py-1.5 text-xs tabular-nums" aria-label="End date">
+                    <button type="submit" name="preset" value="custom" class="sig-btn-ghost rounded-xl px-3 py-1.5 text-xs font-medium cursor-pointer">
+                        Apply
+                    </button>
                 </div>
-            </div>
+            </form>
 
             <x-ui.notice model="exportNotice" />
 
             <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-                <x-ui.stat-card label="Gross Sales" valueBind="activePreset.kpis.gross" hintBind="activePreset.label" icon="cash" />
-                <x-ui.stat-card label="Discounts" valueBind="activePreset.kpis.discounts" hint="Senior · PWD · Promo" icon="discounts" />
-                <x-ui.stat-card label="Net Revenue" valueBind="activePreset.kpis.net" valueTone="gold" hint="Cash collected" icon="sparkle" />
-                <x-ui.stat-card label="Commissions" valueBind="activePreset.kpis.commissions" hint="Technician earnings" icon="technicians" />
+                <x-ui.stat-card label="Gross Sales" :value="$kpis['formatted_gross']" :hint="$report['label']" icon="cash" />
+                <x-ui.stat-card label="Discounts" :value="$kpis['formatted_discounts']" hint="Senior · PWD · Promo" icon="discounts" />
+                <x-ui.stat-card label="Net Revenue" :value="$kpis['formatted_net']" valueTone="gold" :hint="$kpis['transaction_count'].' completed'" icon="sparkle" />
+                <x-ui.stat-card label="Commissions" :value="$kpis['formatted_commissions']" hint="Technician earnings" icon="technicians" />
             </div>
         </section>
 
-        {{-- Group 2: Charts --}}
+        {{-- Group 2: Branch Performance Table & Charts --}}
         <section class="space-y-4">
             <x-ui.section-heading eyebrow="Performance" title="Branch & Service Charts" />
+
+            <x-ui.card title="Branch Performance">
+                <div class="overflow-x-auto">
+                    <table class="w-full text-sm">
+                        <thead>
+                            <tr class="border-b border-theme">
+                                <th class="pb-3 text-left text-xs font-medium text-theme-muted">Branch</th>
+                                <th class="pb-3 text-right text-xs font-medium text-theme-muted">Sales</th>
+                                <th class="pb-3 text-right text-xs font-medium text-theme-muted">Gross</th>
+                                <th class="pb-3 text-right text-xs font-medium text-theme-muted">Discounts</th>
+                                <th class="pb-3 text-right text-xs font-medium text-theme-muted">Net Revenue</th>
+                                <th class="pb-3 text-right text-xs font-medium text-theme-muted">Commissions</th>
+                                <th class="pb-3 text-right text-xs font-medium text-theme-muted">Share</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-theme">
+                            @forelse ($branchPerformance as $row)
+                                <tr class="hover:bg-theme-elevated/45 transition">
+                                    <td class="py-3 pr-3">
+                                        <span class="rounded-md bg-gold-soft px-2 py-0.5 font-mono text-xs font-semibold text-gold-accent">{{ $row['code'] }}</span>
+                                        <span class="ml-2 font-medium text-theme-primary">{{ $row['name'] }}</span>
+                                    </td>
+                                    <td class="py-3 pr-3 text-right tabular-nums text-theme-secondary">{{ $row['transaction_count'] }}</td>
+                                    <td class="py-3 pr-3 text-right tabular-nums text-theme-secondary">{{ $row['formatted_gross'] }}</td>
+                                    <td class="py-3 pr-3 text-right tabular-nums text-theme-secondary">{{ $row['formatted_discounts'] }}</td>
+                                    <td class="py-3 pr-3 text-right font-semibold tabular-nums text-theme-primary">{{ $row['formatted_net'] }}</td>
+                                    <td class="py-3 pr-3 text-right tabular-nums text-gold-accent">{{ $row['formatted_commissions'] }}</td>
+                                    <td class="py-3 text-right tabular-nums text-theme-muted">{{ $row['share_percent'] }}</td>
+                                </tr>
+                            @empty
+                                <tr>
+                                    <td colspan="7" class="py-6 text-center text-xs text-theme-muted">No branch performance data available.</td>
+                                </tr>
+                            @endforelse
+                        </tbody>
+                    </table>
+                </div>
+            </x-ui.card>
 
             <div class="grid grid-cols-1 gap-5 xl:grid-cols-2">
                 <x-ui.card title="Revenue by Branch">
@@ -198,23 +184,29 @@
                                 </tr>
                             </thead>
                             <tbody class="divide-y divide-theme">
-                                <template x-for="row in activePreset.commissions" :key="row.name">
+                                @forelse ($commissions as $row)
                                     <tr class="hover:bg-theme-elevated/45 transition">
-                                        <td class="py-3 pr-3 font-medium text-theme-primary" x-text="row.name"></td>
-                                        <td class="py-3 pr-3 text-right font-mono text-xs tabular-nums text-theme-secondary" x-text="row.rate"></td>
-                                        <td class="py-3 pr-3 text-right tabular-nums text-theme-secondary" x-text="row.items"></td>
-                                        <td class="py-3 pr-3 text-right font-semibold tabular-nums text-gold-accent" x-text="row.total_fmt"></td>
+                                        <td class="py-3 pr-3 font-medium text-theme-primary">{{ $row['name'] }}</td>
+                                        <td class="py-3 pr-3 text-right font-mono text-xs tabular-nums text-theme-secondary">{{ $row['rate'] }}</td>
+                                        <td class="py-3 pr-3 text-right tabular-nums text-theme-secondary">{{ $row['items'] }}</td>
+                                        <td class="py-3 pr-3 text-right font-semibold tabular-nums text-gold-accent">{{ $row['total_fmt'] }}</td>
                                         <td class="py-3 text-right">
                                             <span
-                                                class="inline-flex items-center rounded-lg border px-2.5 py-0.5 text-xs font-medium capitalize"
-                                                :class="row.status === 'paid'
-                                                    ? 'border-emerald-500/35 bg-emerald-500/12 text-emerald-700 dark:text-emerald-300'
-                                                    : 'border-amber-500/40 bg-amber-500/12 text-amber-800 dark:text-amber-300'"
-                                                x-text="row.status"
-                                            ></span>
+                                                @class([
+                                                    'inline-flex items-center rounded-lg border px-2.5 py-0.5 text-xs font-medium capitalize',
+                                                    'border-emerald-500/35 bg-emerald-500/12 text-emerald-700 dark:text-emerald-300' => $row['status'] === 'paid',
+                                                    'border-amber-500/40 bg-amber-500/12 text-amber-800 dark:text-amber-300' => $row['status'] !== 'paid',
+                                                ])
+                                            >
+                                                {{ $row['status'] }}
+                                            </span>
                                         </td>
                                     </tr>
-                                </template>
+                                @empty
+                                    <tr>
+                                        <td colspan="5" class="py-6 text-center text-xs text-theme-muted">No commissions recorded for this filter.</td>
+                                    </tr>
+                                @endforelse
                             </tbody>
                         </table>
                     </div>
@@ -234,17 +226,21 @@
                             </tr>
                         </thead>
                         <tbody class="divide-y divide-theme">
-                            <template x-for="svc in activePreset.topServices" :key="svc.name">
+                            @forelse ($topServices as $svc)
                                 <tr class="hover:bg-theme-elevated/45 transition">
-                                    <td class="py-3 pr-3 font-medium text-theme-primary" x-text="svc.name"></td>
+                                    <td class="py-3 pr-3 font-medium text-theme-primary">{{ $svc['name'] }}</td>
                                     <td class="py-3 pr-3">
-                                        <span class="rounded-md bg-theme-elevated px-2.5 py-0.5 text-xs text-theme-secondary" x-text="svc.category"></span>
+                                        <span class="rounded-md bg-theme-elevated px-2.5 py-0.5 text-xs text-theme-secondary">{{ $svc['category'] }}</span>
                                     </td>
-                                    <td class="py-3 pr-3 text-right tabular-nums text-theme-secondary" x-text="svc.qty"></td>
-                                    <td class="py-3 pr-3 text-right tabular-nums text-theme-muted" x-text="svc.share"></td>
-                                    <td class="py-3 text-right font-semibold tabular-nums text-theme-primary" x-text="svc.formatted"></td>
+                                    <td class="py-3 pr-3 text-right tabular-nums text-theme-secondary">{{ $svc['qty'] }}</td>
+                                    <td class="py-3 pr-3 text-right tabular-nums text-theme-muted">{{ $svc['share'] }}</td>
+                                    <td class="py-3 text-right font-semibold tabular-nums text-theme-primary">{{ $svc['formatted'] }}</td>
                                 </tr>
-                            </template>
+                            @empty
+                                <tr>
+                                    <td colspan="5" class="py-6 text-center text-xs text-theme-muted">No service sales recorded for this filter.</td>
+                                </tr>
+                            @endforelse
                         </tbody>
                     </table>
                 </div>
@@ -254,38 +250,18 @@
 
     @pushOnce('scripts')
         <script>
-            window.hqReportsWorkspace = function (presets) {
+            window.hqReportsWorkspace = function (data) {
                 let branchChart = null;
                 let serviceChart = null;
                 let commissionChart = null;
                 let themeListener = null;
 
                 return {
-                    preset: 'mtd',
-                    dateFrom: '2026-11-01',
-                    dateTo: '2026-11-26',
                     exportNotice: null,
-                    get activePreset() {
-                        return presets[this.preset];
-                    },
                     init() {
                         this.renderAllCharts();
                         themeListener = () => this.renderAllCharts();
                         window.addEventListener('signature:theme-changed', themeListener);
-                    },
-                    setPreset(next) {
-                        this.preset = next;
-                        if (next === 'today') {
-                            this.dateFrom = '2026-11-26';
-                            this.dateTo = '2026-11-26';
-                        } else if (next === 'week') {
-                            this.dateFrom = '2026-11-20';
-                            this.dateTo = '2026-11-26';
-                        } else {
-                            this.dateFrom = '2026-11-01';
-                            this.dateTo = '2026-11-26';
-                        }
-                        this.renderAllCharts();
                     },
                     renderAllCharts() {
                         if (typeof window.Chart === 'undefined') {
@@ -293,7 +269,6 @@
                         }
 
                         const p = window.signatureThemePalette ? window.signatureThemePalette() : {};
-                        const data = this.activePreset;
 
                         if (branchChart) branchChart.destroy();
                         if (serviceChart) serviceChart.destroy();
