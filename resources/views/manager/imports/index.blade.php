@@ -1,6 +1,6 @@
-<x-layouts.app title="CSV Imports" portal="manager" branchLabel="Tagum City Center · TCC">
+<x-layouts.app title="CSV Imports" portal="manager" :branchLabel="$branchLabel ?? 'Tagum City Center · TCC'">
     @php
-        $initialBatches = [
+        $fallbackBatches = [
             [
                 'id' => 7,
                 'filename' => 'tcc-nov-restock.csv',
@@ -22,8 +22,8 @@
                 'status' => 'failed',
                 'created_at' => '2026-11-19 16:40',
                 'errors' => [
-                    ['row' => 4, 'detail' => 'Product "Shampoo Gallon" not found in master catalog.'],
-                    ['row' => 7, 'detail' => 'Quantity must be greater than zero.'],
+                    ['row' => 4, 'field' => 'product_name', 'value' => 'Shampoo Gallon', 'reason' => 'Product "Shampoo Gallon" not found in master catalog.', 'detail' => 'Product "Shampoo Gallon" not found in master catalog.'],
+                    ['row' => 7, 'field' => 'qty', 'value' => '0', 'reason' => 'Quantity must be greater than zero.', 'detail' => 'Quantity must be greater than zero.'],
                 ],
             ],
             [
@@ -38,34 +38,20 @@
                 'errors' => [],
             ],
         ];
+
+        $resolvedBatches = ($batches ?? []) !== [] ? $batches : $fallbackBatches;
     @endphp
 
     <div
         x-data="{
-            batches: @js($initialBatches),
-            importType: 'restock',
+            batches: @js($resolvedBatches),
+            importType: @js(old('type', 'restock')),
             selectedFilename: '',
-            notice: null,
+            notice: @js(session('status')),
             activeBatch: null,
             handleFile(event) {
                 const file = event.target.files[0];
                 this.selectedFilename = file ? file.name : '';
-            },
-            queueImport() {
-                const name = this.selectedFilename || 'tcc-stock-batch.csv';
-                this.batches.unshift({
-                    id: Date.now(),
-                    filename: name,
-                    type: this.importType,
-                    total_rows: 6,
-                    imported: 6,
-                    failed: 0,
-                    status: 'completed',
-                    created_at: 'Just now',
-                    errors: [],
-                });
-                this.selectedFilename = '';
-                this.notice = `Queued ${name} for branch inventory update.`;
             },
             openErrors(batch) {
                 this.activeBatch = batch;
@@ -79,22 +65,43 @@
 
             <x-ui.notice />
 
+            @if (session('import_warning'))
+                <div class="rounded-xl border border-rose-500/35 bg-rose-500/10 px-4 py-3 text-xs text-rose-800 dark:text-rose-200">
+                    {{ session('import_warning') }}
+                </div>
+            @endif
+
+            @if ($errors->any())
+                <div class="rounded-xl border border-rose-500/35 bg-rose-500/10 px-4 py-3 text-xs text-rose-800 dark:text-rose-200 space-y-1">
+                    @foreach ($errors->all() as $error)
+                        <p>{{ $error }}</p>
+                    @endforeach
+                </div>
+            @endif
+
             <x-ui.card title="Upload Stock Sheet">
-                <form x-on:submit.prevent="queueImport()" class="grid grid-cols-1 gap-4 lg:grid-cols-12 lg:items-end">
+                <form
+                    method="POST"
+                    action="{{ route('manager.imports.store') }}"
+                    enctype="multipart/form-data"
+                    class="grid grid-cols-1 gap-4 lg:grid-cols-12 lg:items-end"
+                >
+                    @csrf
+
                     <div class="lg:col-span-3">
-                        <label class="mb-1.5 block text-xs font-medium text-theme-secondary">Import Type</label>
-                        <select x-model="importType" class="sig-input w-full rounded-xl px-3.5 py-2.5 text-sm">
+                        <label for="import_type" class="mb-1.5 block text-xs font-medium text-theme-secondary">Import Type</label>
+                        <select id="import_type" name="type" x-model="importType" class="sig-input w-full rounded-xl px-3.5 py-2.5 text-sm">
                             <option value="restock">Restock Delivery</option>
                             <option value="initial_stock">Opening / Count Reset</option>
                         </select>
                     </div>
 
                     <div class="lg:col-span-6">
-                        <label class="mb-1.5 block text-xs font-medium text-theme-secondary">CSV File (product_name, qty)</label>
+                        <label for="csv_file" class="mb-1.5 block text-xs font-medium text-theme-secondary">CSV File (product_name, qty)</label>
                         <label class="sig-elevated flex cursor-pointer items-center justify-between gap-3 rounded-xl px-4 py-2.5 text-xs hover:border-theme-strong transition">
                             <span class="truncate text-theme-primary" x-text="selectedFilename || 'Choose a .csv file…'"></span>
                             <span class="rounded-lg bg-gold-soft px-2.5 py-1 font-medium text-gold-accent">Browse</span>
-                            <input type="file" accept=".csv,text/csv" class="hidden" x-on:change="handleFile($event)">
+                            <input id="csv_file" name="file" type="file" accept=".csv,text/csv" required class="hidden" x-on:change="handleFile($event)">
                         </label>
                     </div>
 
@@ -167,10 +174,11 @@
             <div x-show="activeBatch" class="space-y-3">
                 <p class="font-mono text-xs text-theme-muted" x-text="activeBatch?.filename"></p>
                 <div class="space-y-2">
-                    <template x-for="err in (activeBatch?.errors || [])" :key="err.row">
+                    <template x-for="(err, idx) in (activeBatch?.errors || [])" :key="err.row + '-' + idx">
                         <div class="rounded-xl border border-rose-500/35 bg-rose-500/10 px-4 py-2.5 text-xs text-rose-800 dark:text-rose-200">
-                            <span class="font-mono font-semibold" x-text="'Row ' + err.row + ':'"></span>
-                            <span x-text="err.detail"></span>
+                            <span class="font-mono font-semibold" x-text="'Row ' + err.row + (err.field ? ' [' + err.field + ']' : '') + ':'"></span>
+                            <span x-text="err.reason || err.detail"></span>
+                            <span x-show="err.value !== undefined && err.value !== ''" class="font-mono opacity-80" x-text="' (' + err.value + ')'"></span>
                         </div>
                     </template>
                 </div>
