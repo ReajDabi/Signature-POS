@@ -18,4 +18,13 @@ enum UserRole: string
             self::BranchCashier => 'Branch Cashier',
         };
     }
+
+    public function homeRoute(): string
+    {
+        return match ($this) {
+            self::HqAdmin => 'hq.dashboard',
+            self::BranchManager => 'manager.dashboard',
+            self::BranchCashier => 'cashier.pos',
+        };
+    }
 }
