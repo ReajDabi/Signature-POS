@@ -27,7 +27,7 @@ class StoreHqUserRequest extends FormRequest
         $requiresBranch = in_array($role, [UserRole::BranchManager->value, UserRole::BranchCashier->value], true);
 
         return [
-            'username' => ['required', 'string', 'min:3', 'max:50', 'alpha_dash', Rule::unique('users', 'username')],
+            'username' => ['required', 'string', 'min:3', 'max:50', 'regex:/^[a-z0-9._-]+$/', Rule::unique('users', 'username')],
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'string', 'email', 'max:255', Rule::unique('users', 'email')],
             'role' => ['required', 'string', Rule::in(array_column(UserRole::cases(), 'value'))],

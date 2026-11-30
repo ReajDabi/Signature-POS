@@ -30,7 +30,7 @@ class UpdateBranchStaffRequest extends FormRequest
         $target = $this->route('staff');
 
         return [
-            'username' => ['required', 'string', 'min:3', 'max:50', 'alpha_dash', Rule::unique('users', 'username')->ignore($target->id)],
+            'username' => ['required', 'string', 'min:3', 'max:50', 'regex:/^[a-z0-9._-]+$/', Rule::unique('users', 'username')->ignore($target->id)],
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'string', 'email', 'max:255', Rule::unique('users', 'email')->ignore($target->id)],
             'role' => ['required', Rule::in([UserRole::BranchCashier->value])],
