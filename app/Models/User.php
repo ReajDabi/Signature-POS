@@ -15,7 +15,7 @@ class User extends Authenticatable
 {
     use BelongsToBranch, HasFactory, HasRoles, Notifiable;
 
-    protected $fillable = ['name', 'email', 'password', 'branch_id', 'is_active'];
+    protected $fillable = ['username', 'name', 'email', 'password', 'branch_id', 'is_active'];
 
     protected $hidden = ['password', 'remember_token'];
 

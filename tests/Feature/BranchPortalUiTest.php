@@ -29,7 +29,7 @@ class BranchPortalUiTest extends TestCase
         string $expectedBodyText,
     ): void {
         $branch = Branch::factory()->create(['name' => 'Tagum City Center', 'code' => 'TCC']);
-        $manager = User::factory()->manager($branch)->create();
+        $manager = User::factory()->manager($branch)->create(['email' => 'manager.center@signature.test']);
 
         $this->assertSame(url($expectedPath), route($routeName));
 
