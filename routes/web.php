@@ -2,6 +2,8 @@
 
 use App\Enums\UserRole;
 use App\Http\Controllers\Auth\AuthenticatedSessionController;
+use App\Http\Controllers\Hq\UserController as HqUserController;
+use App\Http\Controllers\Manager\StaffController as ManagerStaffController;
 use Illuminate\Support\Facades\Route;
 use Illuminate\View\View;
 
@@ -27,7 +29,9 @@ Route::prefix('hq')
         Route::get('/services', fn (): View => view('hq.services.index'))->name('services.index');
         Route::get('/products', fn (): View => view('hq.products.index'))->name('products.index');
         Route::get('/discounts', fn (): View => view('hq.discounts.index'))->name('discounts.index');
-        Route::get('/users', fn (): View => view('hq.users.index'))->name('users.index');
+        Route::get('/users', [HqUserController::class, 'index'])->name('users.index');
+        Route::post('/users', [HqUserController::class, 'store'])->name('users.store');
+        Route::put('/users/{user}', [HqUserController::class, 'update'])->name('users.update');
         Route::get('/audit', fn (): View => view('hq.audit.index'))->name('audit.index');
         Route::get('/reports', fn (): View => view('hq.reports.index'))->name('reports.index');
     });
@@ -43,7 +47,9 @@ Route::prefix('manager')
         Route::get('/imports', fn (): View => view('manager.imports.index'))->name('imports.index');
         Route::get('/technicians', fn (): View => view('manager.technicians.index'))->name('technicians.index');
         Route::get('/catalog', fn (): View => view('manager.catalog.index'))->name('catalog.index');
-        Route::get('/staff', fn (): View => view('manager.staff.index'))->name('staff.index');
+        Route::get('/staff', [ManagerStaffController::class, 'index'])->name('staff.index');
+        Route::post('/staff', [ManagerStaffController::class, 'store'])->name('staff.store');
+        Route::put('/staff/{staff}', [ManagerStaffController::class, 'update'])->name('staff.update');
         Route::get('/audit', fn (): View => view('manager.audit.index'))->name('audit.index');
     });
 

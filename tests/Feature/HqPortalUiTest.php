@@ -27,7 +27,7 @@ class HqPortalUiTest extends TestCase
         string $expectedHeading,
         string $expectedBodyText,
     ): void {
-        $hq = User::factory()->hq()->create();
+        $hq = User::factory()->hq()->create(['email' => 'hq@signature.test']);
 
         $this->assertSame(url($expectedPath), route($routeName));
 
