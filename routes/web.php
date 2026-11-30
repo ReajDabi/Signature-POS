@@ -2,6 +2,8 @@
 
 use App\Enums\UserRole;
 use App\Http\Controllers\Auth\AuthenticatedSessionController;
+use App\Http\Controllers\Hq\DashboardController as HqDashboardController;
+use App\Http\Controllers\Hq\ReportController as HqReportController;
 use App\Http\Controllers\Hq\UserController as HqUserController;
 use App\Http\Controllers\Manager\StaffController as ManagerStaffController;
 use Illuminate\Support\Facades\Route;
@@ -24,7 +26,7 @@ Route::prefix('hq')
     ->name('hq.')
     ->middleware(['auth', 'role:'.UserRole::HqAdmin->value])
     ->group(function (): void {
-        Route::get('/', fn (): View => view('hq.dashboard'))->name('dashboard');
+        Route::get('/', [HqDashboardController::class, 'index'])->name('dashboard');
         Route::get('/branches', fn (): View => view('hq.branches.index'))->name('branches.index');
         Route::get('/services', fn (): View => view('hq.services.index'))->name('services.index');
         Route::get('/products', fn (): View => view('hq.products.index'))->name('products.index');
@@ -33,7 +35,7 @@ Route::prefix('hq')
         Route::post('/users', [HqUserController::class, 'store'])->name('users.store');
         Route::put('/users/{user}', [HqUserController::class, 'update'])->name('users.update');
         Route::get('/audit', fn (): View => view('hq.audit.index'))->name('audit.index');
-        Route::get('/reports', fn (): View => view('hq.reports.index'))->name('reports.index');
+        Route::get('/reports', [HqReportController::class, 'index'])->name('reports.index');
     });
 
 // Branch Manager Portal routes

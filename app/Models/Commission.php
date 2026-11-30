@@ -6,6 +6,7 @@ namespace App\Models;
 
 use App\Models\Concerns\BelongsToBranch;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class Commission extends Model
 {
@@ -21,5 +22,15 @@ class Commission extends Model
             'is_paid' => 'boolean',
             'paid_at' => 'datetime',
         ];
+    }
+
+    public function transactionItem(): BelongsTo
+    {
+        return $this->belongsTo(TransactionItem::class);
+    }
+
+    public function technician(): BelongsTo
+    {
+        return $this->belongsTo(Technician::class);
     }
 }
