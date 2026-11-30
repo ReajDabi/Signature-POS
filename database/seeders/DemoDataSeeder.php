@@ -22,7 +22,7 @@ class DemoDataSeeder extends Seeder
             return;
         }
 
-        User::create(['name' => 'HQ Admin', 'email' => 'hq@signature.test', 'password' => 'password'])
+        User::create(['username' => 'hq.admin', 'name' => 'HQ Admin', 'email' => 'hq@signature.test', 'password' => 'password'])
             ->assignRole(UserRole::HqAdmin->value);
 
         $services = collect([
@@ -48,9 +48,9 @@ class DemoDataSeeder extends Seeder
         foreach ([['Tagum City Center', 'TCC', 'center'], ['Apokon', 'APK', 'apokon'], ['Visayan Village', 'VSV', 'visayan']] as [$name, $code, $slug]) {
             $branch = Branch::create(['name' => $name, 'code' => $code, 'address' => $name.', Tagum City']);
 
-            User::create(['name' => "$name Manager", 'email' => "manager.$slug@signature.test", 'password' => 'password', 'branch_id' => $branch->id])
+            User::create(['username' => "mgr.$slug", 'name' => "$name Manager", 'email' => "manager.$slug@signature.test", 'password' => 'password', 'branch_id' => $branch->id])
                 ->assignRole(UserRole::BranchManager->value);
-            User::create(['name' => "$name Cashier", 'email' => "cashier.$slug@signature.test", 'password' => 'password', 'branch_id' => $branch->id])
+            User::create(['username' => "cashier.$slug", 'name' => "$name Cashier", 'email' => "cashier.$slug@signature.test", 'password' => 'password', 'branch_id' => $branch->id])
                 ->assignRole(UserRole::BranchCashier->value);
 
             foreach ([['Maria Santos', '15.00'], ['Jun Reyes', '12.00'], ['Ana Dela Cruz', '10.00'], ['Liza Mendoza', '10.00']] as [$tech, $rate]) {

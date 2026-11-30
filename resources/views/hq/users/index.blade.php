@@ -1,27 +1,45 @@
 <x-layouts.app title="Users & Roles" portal="hq">
     @php
-        $initialUsers = [
-            ['id' => 1, 'name' => 'HQ Admin', 'email' => 'hq@signature.test', 'role' => 'hq_admin', 'branch_code' => 'HQ', 'branch_name' => 'HQ Global', 'is_active' => true],
-            ['id' => 2, 'name' => 'Tagum City Center Manager', 'email' => 'manager.center@signature.test', 'role' => 'branch_manager', 'branch_code' => 'TCC', 'branch_name' => 'Tagum City Center', 'is_active' => true],
-            ['id' => 3, 'name' => 'Tagum City Center Cashier', 'email' => 'cashier.center@signature.test', 'role' => 'branch_cashier', 'branch_code' => 'TCC', 'branch_name' => 'Tagum City Center', 'is_active' => true],
-            ['id' => 4, 'name' => 'Apokon Manager', 'email' => 'manager.apokon@signature.test', 'role' => 'branch_manager', 'branch_code' => 'APK', 'branch_name' => 'Apokon', 'is_active' => true],
-            ['id' => 5, 'name' => 'Apokon Cashier', 'email' => 'cashier.apokon@signature.test', 'role' => 'branch_cashier', 'branch_code' => 'APK', 'branch_name' => 'Apokon', 'is_active' => true],
-            ['id' => 6, 'name' => 'Visayan Village Manager', 'email' => 'manager.visayan@signature.test', 'role' => 'branch_manager', 'branch_code' => 'VSV', 'branch_name' => 'Visayan Village', 'is_active' => true],
-            ['id' => 7, 'name' => 'Visayan Village Cashier', 'email' => 'cashier.visayan@signature.test', 'role' => 'branch_cashier', 'branch_code' => 'VSV', 'branch_name' => 'Visayan Village', 'is_active' => true],
-            ['id' => 8, 'name' => 'Grace Santos', 'email' => 'grace.santos@signature.test', 'role' => 'branch_cashier', 'branch_code' => 'TCC', 'branch_name' => 'Tagum City Center', 'is_active' => false],
-        ];
+        $userRows = $users->map(fn (\App\Models\User $u): array => [
+            'id' => $u->id,
+            'username' => $u->username,
+            'name' => $u->name,
+            'email' => $u->email,
+            'role' => $u->roleEnum()?->value ?? 'branch_cashier',
+            'branch_id' => $u->branch_id,
+            'branch_code' => $u->branch?->code ?? 'HQ',
+            'branch_name' => $u->branch?->name ?? 'HQ Global',
+            'is_active' => (bool) $u->is_active,
+            'is_self' => $u->id === $currentUserId,
+        ])->values();
+
+        $branchOptions = $branches->map(fn (\App\Models\Branch $b): array => [
+            'id' => $b->id,
+            'code' => $b->code,
+            'name' => $b->name,
+        ])->values();
+
+        $defaultBranchId = $branchOptions->first()['id'] ?? '';
     @endphp
 
     <div
         x-data="{
-            users: @js($initialUsers),
+            users: @js($userRows),
+            branches: @js($branchOptions),
+            defaultBranchId: @js($defaultBranchId),
             search: '',
             roleFilter: 'all',
             branchFilter: 'all',
-            notice: null,
-            editingId: null,
-            form: { name: '', email: '', role: 'branch_cashier', branch_code: 'TCC', password: '', is_active: true },
-            branchNames: { HQ: 'HQ Global', TCC: 'Tagum City Center', APK: 'Apokon', VSV: 'Visayan Village' },
+            editingId: @js(old('_editing_id')),
+            form: {
+                username: @js(old('username', '')),
+                name: @js(old('name', '')),
+                email: @js(old('email', '')),
+                role: @js(old('role', 'branch_cashier')),
+                branch_id: @js(old('branch_id', $defaultBranchId)),
+                password: '',
+                is_active: @js($errors->any() ? (bool) old('is_active') : true),
+            },
             roleLabel(role) {
                 return { hq_admin: 'HQ Super Admin', branch_manager: 'Branch Manager', branch_cashier: 'Branch Cashier' }[role] || role;
             },
@@ -31,7 +49,7 @@
             get filtered() {
                 const q = this.search.trim().toLowerCase();
                 return this.users.filter((u) => {
-                    const matchQ = !q || u.name.toLowerCase().includes(q) || u.email.toLowerCase().includes(q);
+                    const matchQ = !q || u.name.toLowerCase().includes(q) || u.username.toLowerCase().includes(q) || u.email.toLowerCase().includes(q);
                     const matchRole = this.roleFilter === 'all' || u.role === this.roleFilter;
                     const matchBranch = this.branchFilter === 'all' || u.branch_code === this.branchFilter;
                     return matchQ && matchRole && matchBranch;
@@ -39,48 +57,26 @@
             },
             openCreate() {
                 this.editingId = null;
-                this.form = { name: '', email: '', role: 'branch_cashier', branch_code: 'TCC', password: '', is_active: true };
+                this.form = { username: '', name: '', email: '', role: 'branch_cashier', branch_id: this.defaultBranchId, password: '', is_active: true };
                 $dispatch('open-modal', 'user-editor');
             },
             openEdit(user) {
                 this.editingId = user.id;
-                this.form = { name: user.name, email: user.email, role: user.role, branch_code: user.branch_code, password: '', is_active: user.is_active };
+                this.form = {
+                    username: user.username,
+                    name: user.name,
+                    email: user.email,
+                    role: user.role,
+                    branch_id: user.branch_id ?? this.defaultBranchId,
+                    password: '',
+                    is_active: user.is_active,
+                };
                 $dispatch('open-modal', 'user-editor');
             },
-            saveUser() {
-                if (!this.form.name.trim() || !this.form.email.trim()) {
-                    return;
-                }
-                const branchCode = this.form.role === 'hq_admin' ? 'HQ' : (this.form.branch_code === 'HQ' ? 'TCC' : this.form.branch_code);
-                const branchName = this.branchNames[branchCode] || branchCode;
-                if (this.editingId) {
-                    const target = this.users.find((u) => u.id === this.editingId);
-                    if (target) {
-                        Object.assign(target, {
-                            name: this.form.name.trim(),
-                            email: this.form.email.trim(),
-                            role: this.form.role,
-                            branch_code: branchCode,
-                            branch_name: branchName,
-                            is_active: this.form.is_active,
-                        });
-                    }
-                    this.notice = `${this.form.name.trim()} updated.`;
-                } else {
-                    this.users.push({
-                        id: Date.now(),
-                        name: this.form.name.trim(),
-                        email: this.form.email.trim(),
-                        role: this.form.role,
-                        branch_code: branchCode,
-                        branch_name: branchName,
-                        is_active: this.form.is_active,
-                    });
-                    this.notice = `${this.form.name.trim()} added.`;
-                }
-                $dispatch('close-modal', 'user-editor');
-            },
         }"
+        @if ($errors->any())
+            x-init="$nextTick(() => $dispatch('open-modal', 'user-editor'))"
+        @endif
         class="space-y-6"
     >
         <x-ui.section-heading eyebrow="Access Control" title="Team & Roles">
@@ -96,7 +92,15 @@
             </x-slot:actions>
         </x-ui.section-heading>
 
-        <x-ui.notice />
+        @if ($errors->any())
+            <div class="rounded-2xl border border-rose-500/35 bg-rose-500/10 px-4 py-3 text-xs text-rose-700 dark:text-rose-300">
+                <ul class="list-disc pl-4 space-y-1">
+                    @foreach ($errors->all() as $error)
+                        <li>{{ $error }}</li>
+                    @endforeach
+                </ul>
+            </div>
+        @endif
 
         <x-ui.card>
             <div class="mb-5 flex flex-wrap items-center justify-between gap-3">
@@ -119,9 +123,9 @@
                     <select x-model="branchFilter" class="sig-input rounded-xl px-3 py-2 text-xs">
                         <option value="all">All Branches</option>
                         <option value="HQ">HQ Global</option>
-                        <option value="TCC">TCC</option>
-                        <option value="APK">APK</option>
-                        <option value="VSV">VSV</option>
+                        <template x-for="branch in branches" :key="branch.id">
+                            <option :value="branch.code" x-text="branch.code"></option>
+                        </template>
                     </select>
                 </div>
                 <span class="text-xs text-theme-muted tabular-nums" x-text="filtered.length + ' accounts'"></span>
@@ -148,7 +152,10 @@
                                             class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-theme-strong bg-gold-soft text-xs font-semibold text-gold-accent"
                                             x-text="initials(user.name)"
                                         ></span>
-                                        <span class="font-medium text-theme-primary" x-text="user.name"></span>
+                                        <div>
+                                            <p class="font-medium text-theme-primary" x-text="user.name"></p>
+                                            <p class="font-mono text-xs text-theme-muted" x-text="'@' + user.username"></p>
+                                        </div>
                                     </div>
                                 </td>
                                 <td class="py-3.5 pr-4 font-mono text-xs text-theme-muted" x-text="user.email"></td>
@@ -176,25 +183,13 @@
                                     ></span>
                                 </td>
                                 <td class="py-3.5 text-right">
-                                    <div class="inline-flex items-center gap-3">
-                                        <button
-                                            type="button"
-                                            x-on:click="user.is_active = !user.is_active"
-                                            class="relative inline-flex h-5 w-9 shrink-0 cursor-pointer items-center rounded-full border-2 border-transparent transition-colors"
-                                            :class="user.is_active ? 'bg-emerald-500' : 'bg-theme-elevated'"
-                                            role="switch"
-                                            :aria-checked="user.is_active.toString()"
-                                        >
-                                            <span class="pointer-events-none inline-block h-4 w-4 rounded-full bg-white shadow transition-transform" :class="user.is_active ? 'translate-x-4' : 'translate-x-0'"></span>
-                                        </button>
-                                        <button
-                                            type="button"
-                                            x-on:click="openEdit(user)"
-                                            class="text-xs font-medium text-gold-accent hover:underline cursor-pointer"
-                                        >
-                                            Edit
-                                        </button>
-                                    </div>
+                                    <button
+                                        type="button"
+                                        x-on:click="openEdit(user)"
+                                        class="text-xs font-medium text-gold-accent hover:underline cursor-pointer"
+                                    >
+                                        Edit
+                                    </button>
                                 </td>
                             </tr>
                         </template>
@@ -209,44 +204,59 @@
         </x-ui.card>
 
         <x-ui.modal name="user-editor" title="User Account" maxWidth="max-w-xl">
-            <form x-on:submit.prevent="saveUser()" class="space-y-4">
+            <form
+                method="POST"
+                :action="editingId ? '{{ url('/hq/users') }}/' + editingId : '{{ route('hq.users.store') }}'"
+                class="space-y-4"
+            >
+                @csrf
+                <template x-if="editingId">
+                    <input type="hidden" name="_method" value="PUT">
+                </template>
+                <input type="hidden" name="_editing_id" :value="editingId ?? ''">
+
                 <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
                     <div>
+                        <label class="mb-1.5 block text-xs font-medium text-theme-secondary">Username</label>
+                        <input type="text" name="username" x-model="form.username" required class="sig-input w-full rounded-xl px-3.5 py-2.5 text-sm" placeholder="username">
+                    </div>
+                    <div>
                         <label class="mb-1.5 block text-xs font-medium text-theme-secondary">Full Name</label>
-                        <input type="text" x-model="form.name" required class="sig-input w-full rounded-xl px-3.5 py-2.5 text-sm" placeholder="Full Name">
+                        <input type="text" name="name" x-model="form.name" required class="sig-input w-full rounded-xl px-3.5 py-2.5 text-sm" placeholder="Full Name">
                     </div>
                     <div>
                         <label class="mb-1.5 block text-xs font-medium text-theme-secondary">Email</label>
-                        <input type="email" x-model="form.email" required class="sig-input w-full rounded-xl px-3.5 py-2.5 text-sm" placeholder="user@signature.test">
+                        <input type="email" name="email" x-model="form.email" required class="sig-input w-full rounded-xl px-3.5 py-2.5 text-sm" placeholder="user@signature.test">
                     </div>
                     <div>
                         <label class="mb-1.5 block text-xs font-medium text-theme-secondary">Role</label>
-                        <select x-model="form.role" class="sig-input w-full rounded-xl px-3.5 py-2.5 text-sm">
+                        <select name="role" x-model="form.role" class="sig-input w-full rounded-xl px-3.5 py-2.5 text-sm">
                             <option value="hq_admin">HQ Super Admin</option>
                             <option value="branch_manager">Branch Manager</option>
                             <option value="branch_cashier">Branch Cashier</option>
                         </select>
                     </div>
-                    <div>
+                    <div class="sm:col-span-2">
                         <label class="mb-1.5 block text-xs font-medium text-theme-secondary">Branch</label>
                         <select
-                            x-model="form.branch_code"
+                            name="branch_id"
+                            x-model="form.branch_id"
                             :disabled="form.role === 'hq_admin'"
                             class="sig-input w-full rounded-xl px-3.5 py-2.5 text-sm disabled:opacity-55"
                         >
-                            <option value="HQ" x-show="form.role === 'hq_admin'">All Branches (HQ)</option>
-                            <option value="TCC">Tagum City Center (TCC)</option>
-                            <option value="APK">Apokon (APK)</option>
-                            <option value="VSV">Visayan Village (VSV)</option>
+                            <template x-for="branch in branches" :key="branch.id">
+                                <option :value="branch.id" x-text="branch.name + ' (' + branch.code + ')'"></option>
+                            </template>
                         </select>
                     </div>
                 </div>
                 <div>
                     <label class="mb-1.5 block text-xs font-medium text-theme-secondary" x-text="editingId ? 'New Password (Optional)' : 'Password'"></label>
-                    <input type="password" x-model="form.password" class="sig-input w-full rounded-xl px-3.5 py-2.5 text-sm" placeholder="Min. 8 characters">
+                    <input type="password" name="password" x-model="form.password" :required="!editingId" class="sig-input w-full rounded-xl px-3.5 py-2.5 text-sm" placeholder="Min. 8 characters">
                 </div>
                 <label class="inline-flex items-center gap-2.5 text-xs text-theme-secondary cursor-pointer select-none">
-                    <input type="checkbox" x-model="form.is_active" class="h-4 w-4 rounded border-theme accent-[#d9b77a]">
+                    <input type="hidden" name="is_active" value="0">
+                    <input type="checkbox" name="is_active" value="1" x-model="form.is_active" class="h-4 w-4 rounded border-theme accent-[#d9b77a]">
                     <span>Active</span>
                 </label>
 

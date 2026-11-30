@@ -4,11 +4,15 @@ declare(strict_types=1);
 
 namespace Tests\Feature;
 
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
 use PHPUnit\Framework\Attributes\TestWith;
 use Tests\TestCase;
 
 class HqPortalUiTest extends TestCase
 {
+    use RefreshDatabase;
+
     #[TestWith(['hq.dashboard', '/hq', 'Network Snapshot', 'Daily Revenue'])]
     #[TestWith(['hq.branches.index', '/hq/branches', 'Salon Branches', 'Tagum City Center'])]
     #[TestWith(['hq.services.index', '/hq/services', 'Global Services & BOM', 'Hair Color (Full)'])]
@@ -23,9 +27,12 @@ class HqPortalUiTest extends TestCase
         string $expectedHeading,
         string $expectedBodyText,
     ): void {
+        $hq = User::factory()->hq()->create(['email' => 'hq@signature.test']);
+
         $this->assertSame(url($expectedPath), route($routeName));
 
-        $this->get(route($routeName))
+        $this->actingAs($hq)
+            ->get(route($routeName))
             ->assertOk()
             ->assertSee('HQ Global Scope')
             ->assertSee($expectedHeading)
@@ -36,21 +43,17 @@ class HqPortalUiTest extends TestCase
 
     public function test_hq_dashboard_and_products_render_9px_low_stock_badges(): void
     {
-        $this->get(route('hq.dashboard'))
+        $hq = User::factory()->hq()->create();
+
+        $this->actingAs($hq)
+            ->get(route('hq.dashboard'))
             ->assertOk()
             ->assertSee('sig-low-stock-badge')
             ->assertSee('Low-Stock Watchlist');
 
-        $this->get(route('hq.products.index'))
+        $this->actingAs($hq)
+            ->get(route('hq.products.index'))
             ->assertOk()
             ->assertSee('sig-low-stock-badge');
-    }
-
-    public function test_login_post_redirects_to_hq_dashboard_during_ui_phase(): void
-    {
-        $this->post(route('login.store'), [
-            'email' => 'hq@signature.test',
-            'password' => 'password',
-        ])->assertRedirect(route('hq.dashboard'));
     }
 }

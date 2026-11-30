@@ -15,7 +15,7 @@ class User extends Authenticatable
 {
     use BelongsToBranch, HasFactory, HasRoles, Notifiable;
 
-    protected $fillable = ['name', 'email', 'password', 'branch_id', 'is_active'];
+    protected $fillable = ['username', 'name', 'email', 'password', 'branch_id', 'is_active'];
 
     protected $hidden = ['password', 'remember_token'];
 
@@ -31,5 +31,21 @@ class User extends Authenticatable
     public function isHq(): bool
     {
         return $this->hasRole(UserRole::HqAdmin->value);
+    }
+
+    public function roleEnum(): ?UserRole
+    {
+        foreach (UserRole::cases() as $role) {
+            if ($this->hasRole($role->value)) {
+                return $role;
+            }
+        }
+
+        return null;
+    }
+
+    public function homeRoute(): string
+    {
+        return $this->roleEnum()?->homeRoute() ?? 'login';
     }
 }

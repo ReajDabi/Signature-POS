@@ -1,61 +1,16 @@
 <x-layouts.app title="Executive Dashboard" portal="hq">
     @php
-        $kpis = [
-            ['label' => 'Revenue (MTD)', 'value' => '₱ 284,750.00', 'icon' => 'cash', 'badge' => '+12.4%', 'tone' => 'emerald'],
-            ['label' => 'Transactions', 'value' => '1,342', 'icon' => 'transactions', 'badge' => '+8.1%', 'tone' => 'emerald'],
-            ['label' => 'Branches', 'value' => '3', 'icon' => 'branches', 'badge' => 'Online', 'tone' => 'gold'],
-            ['label' => 'Stock Alerts', 'value' => '6', 'icon' => 'alert', 'badge' => '2 Out', 'tone' => 'rose'],
-        ];
-
-        $branchSnapshots = [
-            ['code' => 'TCC', 'name' => 'Tagum City Center', 'revenue' => '₱ 121,450.00', 'share' => '42.6%', 'alerts' => 2],
-            ['code' => 'APK', 'name' => 'Apokon', 'revenue' => '₱ 91,800.00', 'share' => '32.2%', 'alerts' => 2],
-            ['code' => 'VSV', 'name' => 'Visayan Village', 'revenue' => '₱ 71,500.00', 'share' => '25.2%', 'alerts' => 2],
-        ];
-
-        $lowStockWatchlist = [
-            ['branch' => 'APK', 'product' => 'Nail Polish Remover', 'qty' => '0.00', 'status' => 'out'],
-            ['branch' => 'VSV', 'product' => 'Gel Polish', 'qty' => '0.00', 'status' => 'out'],
-            ['branch' => 'TCC', 'product' => 'Rebond Cream', 'qty' => '2.00', 'status' => 'low'],
-            ['branch' => 'TCC', 'product' => 'Hair Color Tube', 'qty' => '7.00', 'status' => 'low'],
-            ['branch' => 'APK', 'product' => 'Cuticle Oil', 'qty' => '3.00', 'status' => 'low'],
-        ];
-
-        $recentTransactions = [
-            ['ref' => 'TX-TCC-041', 'branch' => 'TCC', 'service' => 'Rebond, Hair Serum Care', 'amount' => '₱ 2,850.00', 'status' => 'completed'],
-            ['ref' => 'TX-APK-028', 'branch' => 'APK', 'service' => 'Gel Polish, Pedicure', 'amount' => '₱ 750.00', 'status' => 'completed'],
-            ['ref' => 'TX-VSV-019', 'branch' => 'VSV', 'service' => 'Hair Color (Full)', 'amount' => '₱ 1,800.00', 'status' => 'completed'],
-            ['ref' => 'TX-APK-027', 'branch' => 'APK', 'service' => 'Foot Spa, Manicure', 'amount' => '₱ 750.00', 'status' => 'voided'],
-            ['ref' => 'TX-TCC-039', 'branch' => 'TCC', 'service' => 'Haircut (Women)', 'amount' => '₱ 350.00', 'status' => 'completed'],
-        ];
-
-        $categorySplits = [
-            ['name' => 'Hair Services', 'formatted' => '₱ 176,400.00', 'pct' => '61.9%'],
-            ['name' => 'Nail & Foot Spa', 'formatted' => '₱ 108,350.00', 'pct' => '38.1%'],
-        ];
-
-        $chartConfig = [
-            'days7' => [
-                'labels' => ['Nov 20', 'Nov 21', 'Nov 22', 'Nov 23', 'Nov 24', 'Nov 25', 'Nov 26'],
-                'tcc' => [12800, 15200, 11400, 16900, 14300, 17100, 13500],
-                'apk' => [9100, 10400, 8700, 12100, 11200, 13000, 10800],
-                'vsv' => [7300, 8500, 7100, 9800, 8900, 10200, 8600],
-            ],
-            'days14' => [
-                'labels' => ['Nov 13', 'Nov 15', 'Nov 17', 'Nov 19', 'Nov 21', 'Nov 23', 'Nov 26'],
-                'tcc' => [11900, 13400, 14100, 12600, 15200, 16900, 13500],
-                'apk' => [8400, 9600, 10100, 9300, 10400, 12100, 10800],
-                'vsv' => [6800, 7900, 8200, 7400, 8500, 9800, 8600],
-            ],
-            'categories' => [
-                'labels' => ['Hair Color (Full)', 'Rebond', 'Haircut', 'Gel Polish & Nail', 'Foot Spa'],
-                'values' => [84600, 62500, 29300, 64850, 43500],
-            ],
-        ];
+        $topBranchSummary = $dashboard['topBranch'];
+        $topBranch = $topBranchSummary['top_branch'];
+        $kpis = $dashboard['kpis'];
+        $lowStockWatchlist = $dashboard['lowStockWatchlist'];
+        $recentTransactions = $dashboard['recentTransactions'];
+        $categorySplits = $dashboard['categorySplits'];
+        $chartConfig = $dashboard['chartConfig'];
     @endphp
 
     <div class="space-y-8">
-        {{-- Group 1: Overview Metrics + Unified Branch Strip --}}
+        {{-- Group 1: Overview Metrics + Top Performing Branch (Last 7 Days) --}}
         <section class="space-y-4">
             <x-ui.section-heading eyebrow="Overview" title="Network Snapshot">
                 <x-slot:actions>
@@ -82,27 +37,47 @@
                 @endforeach
             </div>
 
-            {{-- Unified 3-Column Branch Summary Card --}}
-            <div class="sig-card grid grid-cols-1 divide-y divide-theme rounded-2xl md:grid-cols-3 md:divide-x md:divide-y-0">
-                @foreach ($branchSnapshots as $branch)
-                    <div class="flex items-center justify-between gap-4 px-5 py-4">
+            {{-- Single Top Branch by Revenue (Last 7 Days) --}}
+            <div class="sig-card rounded-2xl px-5 py-4">
+                @if ($topBranch)
+                    <div class="flex flex-wrap items-center justify-between gap-4">
                         <div class="min-w-0 space-y-1">
-                            <div class="flex items-center gap-2">
-                                <span class="rounded-md bg-gold-soft px-2 py-0.5 font-mono text-[11px] font-semibold text-gold-accent">
-                                    {{ $branch['code'] }}
+                            <div class="flex flex-wrap items-center gap-2">
+                                <span class="text-[11px] font-semibold uppercase tracking-[0.16em] text-theme-muted">
+                                    Top Branch · Last 7 Days ({{ $topBranchSummary['window_label'] }})
                                 </span>
-                                <span class="truncate text-xs font-medium text-theme-secondary">{{ $branch['name'] }}</span>
+                                <span class="rounded-md bg-gold-soft px-2 py-0.5 font-mono text-[11px] font-semibold text-gold-accent">
+                                    {{ $topBranch['code'] }}
+                                </span>
+                                <span class="truncate text-xs font-medium text-theme-secondary">{{ $topBranch['name'] }}</span>
                             </div>
-                            <div class="flex items-baseline gap-2.5">
-                                <p class="font-display text-xl font-semibold tabular-nums text-theme-primary">
-                                    {{ $branch['revenue'] }}
+                            <div class="flex flex-wrap items-baseline gap-3">
+                                <p class="font-display text-2xl font-semibold tabular-nums text-theme-primary">
+                                    {{ $topBranch['formatted_revenue'] }}
                                 </p>
-                                <span class="text-xs text-theme-muted tabular-nums">{{ $branch['share'] }}</span>
+                                <span class="text-xs text-theme-muted tabular-nums">
+                                    {{ $topBranch['share'] }} of 7-day sales · {{ $topBranch['transaction_count'] }} completed
+                                </span>
+                                @if ($topBranchSummary['is_tied'])
+                                    <span class="text-xs text-gold-accent">
+                                        Tied with {{ collect($topBranchSummary['tied_branches'])->pluck('code')->reject(fn (string $code): bool => $code === $topBranch['code'])->implode(', ') }}
+                                    </span>
+                                @endif
                             </div>
                         </div>
-                        <x-ui.low-stock-badge status="low" :label="$branch['alerts'].' alerts'" />
+                        <x-ui.low-stock-badge status="low" :label="$topBranch['alerts'].' alerts'" />
                     </div>
-                @endforeach
+                @else
+                    <div class="flex items-center justify-between gap-4">
+                        <div class="space-y-1">
+                            <p class="text-[11px] font-semibold uppercase tracking-[0.16em] text-theme-muted">
+                                Top Branch · Last 7 Days ({{ $topBranchSummary['window_label'] }})
+                            </p>
+                            <p class="text-sm text-theme-secondary">No completed sales recorded in the last 7 days.</p>
+                        </div>
+                        <x-ui.low-stock-badge status="low" label="0 alerts" />
+                    </div>
+                @endif
             </div>
         </section>
 
@@ -149,7 +124,7 @@
                         </div>
 
                         <div class="space-y-2 border-t border-theme pt-3">
-                            @foreach ($categorySplits as $split)
+                            @forelse ($categorySplits as $split)
                                 <div class="flex items-center justify-between text-xs">
                                     <span class="text-theme-secondary">{{ $split['name'] }}</span>
                                     <div class="flex items-center gap-3 tabular-nums">
@@ -157,7 +132,9 @@
                                         <span class="font-semibold text-theme-primary">{{ $split['formatted'] }}</span>
                                     </div>
                                 </div>
-                            @endforeach
+                            @empty
+                                <p class="text-center text-xs text-theme-muted">No completed category sales yet.</p>
+                            @endforelse
                         </div>
                     </div>
                 </x-ui.card>
@@ -187,7 +164,7 @@
                                 </tr>
                             </thead>
                             <tbody class="divide-y divide-theme">
-                                @foreach ($lowStockWatchlist as $item)
+                                @forelse ($lowStockWatchlist as $item)
                                     <tr class="hover:bg-theme-elevated/45 transition">
                                         <td class="py-3 pr-3">
                                             <span class="rounded-md bg-gold-soft px-2 py-0.5 font-mono text-xs font-semibold text-gold-accent">
@@ -200,7 +177,13 @@
                                             <x-ui.low-stock-badge :status="$item['status']" />
                                         </td>
                                     </tr>
-                                @endforeach
+                                @empty
+                                    <tr>
+                                        <td colspan="4" class="py-6 text-center text-xs text-theme-muted">
+                                            All branch stock levels are above threshold.
+                                        </td>
+                                    </tr>
+                                @endforelse
                             </tbody>
                         </table>
                     </div>
@@ -225,7 +208,7 @@
                                 </tr>
                             </thead>
                             <tbody class="divide-y divide-theme">
-                                @foreach ($recentTransactions as $tx)
+                                @forelse ($recentTransactions as $tx)
                                     <tr class="hover:bg-theme-elevated/45 transition">
                                         <td class="py-3 pr-3 font-mono text-xs text-theme-muted whitespace-nowrap">{{ $tx['ref'] }}</td>
                                         <td class="py-3 pr-3">
@@ -241,7 +224,13 @@
                                             <x-ui.status-badge :status="$tx['status']" />
                                         </td>
                                     </tr>
-                                @endforeach
+                                @empty
+                                    <tr>
+                                        <td colspan="5" class="py-6 text-center text-xs text-theme-muted">
+                                            No transactions recorded yet.
+                                        </td>
+                                    </tr>
+                                @endforelse
                             </tbody>
                         </table>
                     </div>
@@ -265,6 +254,7 @@
                             }
 
                             const p = window.signatureThemePalette ? window.signatureThemePalette() : {};
+                            const palette = [p.gold, p.champagne, p.emerald, '#9d7636', '#7b756b'];
                             const set = config[this.range];
 
                             if (chart) {
@@ -275,11 +265,13 @@
                                 type: 'bar',
                                 data: {
                                     labels: set.labels,
-                                    datasets: [
-                                        { label: 'TCC', data: set.tcc, backgroundColor: p.gold, borderRadius: 6, borderSkipped: false },
-                                        { label: 'APK', data: set.apk, backgroundColor: p.champagne, borderRadius: 6, borderSkipped: false },
-                                        { label: 'VSV', data: set.vsv, backgroundColor: p.emerald, borderRadius: 6, borderSkipped: false },
-                                    ],
+                                    datasets: (set.datasets || []).map((ds, idx) => ({
+                                        label: ds.label,
+                                        data: ds.data,
+                                        backgroundColor: palette[idx % palette.length],
+                                        borderRadius: 6,
+                                        borderSkipped: false,
+                                    })),
                                 },
                                 options: {
                                     responsive: true,
@@ -327,9 +319,11 @@
                         const set = config[this.range];
                         if (chart && set) {
                             chart.data.labels = set.labels;
-                            chart.data.datasets[0].data = set.tcc;
-                            chart.data.datasets[1].data = set.apk;
-                            chart.data.datasets[2].data = set.vsv;
+                            (set.datasets || []).forEach((ds, idx) => {
+                                if (chart.data.datasets[idx]) {
+                                    chart.data.datasets[idx].data = ds.data;
+                                }
+                            });
                             chart.update();
                         }
                     },

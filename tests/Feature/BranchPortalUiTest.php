@@ -4,11 +4,16 @@ declare(strict_types=1);
 
 namespace Tests\Feature;
 
+use App\Models\Branch;
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
 use PHPUnit\Framework\Attributes\TestWith;
 use Tests\TestCase;
 
 class BranchPortalUiTest extends TestCase
 {
+    use RefreshDatabase;
+
     #[TestWith(['manager.dashboard', '/manager', 'Tagum City Center', 'Stock Watchlist'])]
     #[TestWith(['manager.transactions.index', '/manager/transactions', 'Branch Transactions', 'TX-TCC-041'])]
     #[TestWith(['manager.inventory.index', '/manager/inventory', 'Branch Inventory', 'Rebond Cream'])]
@@ -23,9 +28,13 @@ class BranchPortalUiTest extends TestCase
         string $expectedHeading,
         string $expectedBodyText,
     ): void {
+        $branch = Branch::factory()->create(['name' => 'Tagum City Center', 'code' => 'TCC']);
+        $manager = User::factory()->manager($branch)->create(['email' => 'manager.center@signature.test']);
+
         $this->assertSame(url($expectedPath), route($routeName));
 
-        $this->get(route($routeName))
+        $this->actingAs($manager)
+            ->get(route($routeName))
             ->assertOk()
             ->assertSee('Tagum City Center · TCC')
             ->assertSee($expectedHeading)
@@ -36,11 +45,16 @@ class BranchPortalUiTest extends TestCase
 
     public function test_manager_dashboard_and_inventory_render_9px_low_stock_badges(): void
     {
-        $this->get(route('manager.dashboard'))
+        $branch = Branch::factory()->create(['name' => 'Tagum City Center', 'code' => 'TCC']);
+        $manager = User::factory()->manager($branch)->create();
+
+        $this->actingAs($manager)
+            ->get(route('manager.dashboard'))
             ->assertOk()
             ->assertSee('sig-low-stock-badge');
 
-        $this->get(route('manager.inventory.index'))
+        $this->actingAs($manager)
+            ->get(route('manager.inventory.index'))
             ->assertOk()
             ->assertSee('sig-low-stock-badge');
     }
@@ -53,9 +67,13 @@ class BranchPortalUiTest extends TestCase
         string $expectedHeading,
         string $expectedBodyText,
     ): void {
+        $branch = Branch::factory()->create(['name' => 'Tagum City Center', 'code' => 'TCC']);
+        $cashier = User::factory()->cashier($branch)->create();
+
         $this->assertSame(url($expectedPath), route($routeName));
 
-        $this->get(route($routeName))
+        $this->actingAs($cashier)
+            ->get(route($routeName))
             ->assertOk()
             ->assertSee('Tagum City Center · TCC')
             ->assertSee($expectedHeading)

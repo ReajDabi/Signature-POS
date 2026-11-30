@@ -4,6 +4,8 @@ use App\Exceptions\BusinessException;
 use App\Exceptions\ErrorResponder;
 use App\Http\Middleware\EnforceTenant;
 use App\Http\Middleware\SecurityHeaders;
+use App\Models\User;
+use Illuminate\Auth\Middleware\RedirectIfAuthenticated;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -24,6 +26,12 @@ return Application::configure(basePath: dirname(__DIR__))
             'permission' => PermissionMiddleware::class,
             'role_or_permission' => RoleOrPermissionMiddleware::class,
         ]);
+
+        RedirectIfAuthenticated::redirectUsing(function (Request $request): string {
+            $user = $request->user();
+
+            return $user instanceof User ? route($user->homeRoute()) : route('login');
+        });
 
         // Runs on every web request, so tenant pinning fails closed.
         $middleware->web(append: [
