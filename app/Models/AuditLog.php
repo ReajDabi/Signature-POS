@@ -7,6 +7,7 @@ namespace App\Models;
 use App\Exceptions\ImmutableRecordException;
 use App\Models\Concerns\BelongsToBranch;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /** Append-only. Written through App\Services\AuditLogger; never updated or deleted. */
 class AuditLog extends Model
@@ -28,5 +29,15 @@ class AuditLog extends Model
     {
         static::updating(fn () => throw new ImmutableRecordException('Audit records cannot be changed.'));
         static::deleting(fn () => throw new ImmutableRecordException('Audit records cannot be deleted.'));
+    }
+
+    public function user(): BelongsTo
+    {
+        return $this->belongsTo(User::class);
+    }
+
+    public function branch(): BelongsTo
+    {
+        return $this->belongsTo(Branch::class);
     }
 }
