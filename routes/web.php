@@ -2,9 +2,11 @@
 
 use App\Enums\UserRole;
 use App\Http\Controllers\Auth\AuthenticatedSessionController;
+use App\Http\Controllers\Hq\AuditController as HqAuditController;
 use App\Http\Controllers\Hq\DashboardController as HqDashboardController;
 use App\Http\Controllers\Hq\ReportController as HqReportController;
 use App\Http\Controllers\Hq\UserController as HqUserController;
+use App\Http\Controllers\Manager\AuditController as ManagerAuditController;
 use App\Http\Controllers\Manager\StaffController as ManagerStaffController;
 use Illuminate\Support\Facades\Route;
 use Illuminate\View\View;
@@ -34,7 +36,7 @@ Route::prefix('hq')
         Route::get('/users', [HqUserController::class, 'index'])->name('users.index');
         Route::post('/users', [HqUserController::class, 'store'])->name('users.store');
         Route::put('/users/{user}', [HqUserController::class, 'update'])->name('users.update');
-        Route::get('/audit', fn (): View => view('hq.audit.index'))->name('audit.index');
+        Route::get('/audit', [HqAuditController::class, 'index'])->name('audit.index');
         Route::get('/reports', [HqReportController::class, 'index'])->name('reports.index');
     });
 
@@ -52,7 +54,7 @@ Route::prefix('manager')
         Route::get('/staff', [ManagerStaffController::class, 'index'])->name('staff.index');
         Route::post('/staff', [ManagerStaffController::class, 'store'])->name('staff.store');
         Route::put('/staff/{staff}', [ManagerStaffController::class, 'update'])->name('staff.update');
-        Route::get('/audit', fn (): View => view('manager.audit.index'))->name('audit.index');
+        Route::get('/audit', [ManagerAuditController::class, 'index'])->name('audit.index');
     });
 
 // Branch Cashier POS routes
