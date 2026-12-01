@@ -2,9 +2,12 @@
 
 use App\Enums\UserRole;
 use App\Http\Controllers\Auth\AuthenticatedSessionController;
+use App\Http\Controllers\Hq\AuditController as HqAuditController;
 use App\Http\Controllers\Hq\DashboardController as HqDashboardController;
 use App\Http\Controllers\Hq\ReportController as HqReportController;
 use App\Http\Controllers\Hq\UserController as HqUserController;
+use App\Http\Controllers\Manager\AuditController as ManagerAuditController;
+use App\Http\Controllers\Manager\ImportController as ManagerImportController;
 use App\Http\Controllers\Manager\StaffController as ManagerStaffController;
 use Illuminate\Support\Facades\Route;
 use Illuminate\View\View;
@@ -34,7 +37,7 @@ Route::prefix('hq')
         Route::get('/users', [HqUserController::class, 'index'])->name('users.index');
         Route::post('/users', [HqUserController::class, 'store'])->name('users.store');
         Route::put('/users/{user}', [HqUserController::class, 'update'])->name('users.update');
-        Route::get('/audit', fn (): View => view('hq.audit.index'))->name('audit.index');
+        Route::get('/audit', [HqAuditController::class, 'index'])->name('audit.index');
         Route::get('/reports', [HqReportController::class, 'index'])->name('reports.index');
     });
 
@@ -46,13 +49,14 @@ Route::prefix('manager')
         Route::get('/', fn (): View => view('manager.dashboard'))->name('dashboard');
         Route::get('/transactions', fn (): View => view('manager.transactions.index'))->name('transactions.index');
         Route::get('/inventory', fn (): View => view('manager.inventory.index'))->name('inventory.index');
-        Route::get('/imports', fn (): View => view('manager.imports.index'))->name('imports.index');
+        Route::get('/imports', [ManagerImportController::class, 'index'])->name('imports.index');
+        Route::post('/imports', [ManagerImportController::class, 'store'])->name('imports.store');
         Route::get('/technicians', fn (): View => view('manager.technicians.index'))->name('technicians.index');
         Route::get('/catalog', fn (): View => view('manager.catalog.index'))->name('catalog.index');
         Route::get('/staff', [ManagerStaffController::class, 'index'])->name('staff.index');
         Route::post('/staff', [ManagerStaffController::class, 'store'])->name('staff.store');
         Route::put('/staff/{staff}', [ManagerStaffController::class, 'update'])->name('staff.update');
-        Route::get('/audit', fn (): View => view('manager.audit.index'))->name('audit.index');
+        Route::get('/audit', [ManagerAuditController::class, 'index'])->name('audit.index');
     });
 
 // Branch Cashier POS routes

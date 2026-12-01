@@ -130,6 +130,7 @@ class HqDashboardAndReportsTest extends TestCase
         $serviceNail = Service::create(['branch_id' => null, 'name' => 'Gel Polish', 'category' => 'Nail', 'price' => '500.00', 'duration_min' => 60]);
 
         $asOf = CarbonImmutable::parse('2026-11-26 15:00:00', 'Asia/Manila');
+        $this->travelTo($asOf);
 
         // Today on TCC: ₱1,800 gross, ₱200 discount = ₱1,600 net, commission ₱240.00
         $txTodayTcc = $this->seedTransaction($tcc, $cashierTcc, '1800.00', '200.00', $asOf->subHours(2));
