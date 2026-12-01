@@ -7,6 +7,7 @@ use App\Http\Controllers\Hq\DashboardController as HqDashboardController;
 use App\Http\Controllers\Hq\ReportController as HqReportController;
 use App\Http\Controllers\Hq\UserController as HqUserController;
 use App\Http\Controllers\Manager\AuditController as ManagerAuditController;
+use App\Http\Controllers\Manager\ImportController as ManagerImportController;
 use App\Http\Controllers\Manager\StaffController as ManagerStaffController;
 use Illuminate\Support\Facades\Route;
 use Illuminate\View\View;
@@ -48,7 +49,8 @@ Route::prefix('manager')
         Route::get('/', fn (): View => view('manager.dashboard'))->name('dashboard');
         Route::get('/transactions', fn (): View => view('manager.transactions.index'))->name('transactions.index');
         Route::get('/inventory', fn (): View => view('manager.inventory.index'))->name('inventory.index');
-        Route::get('/imports', fn (): View => view('manager.imports.index'))->name('imports.index');
+        Route::get('/imports', [ManagerImportController::class, 'index'])->name('imports.index');
+        Route::post('/imports', [ManagerImportController::class, 'store'])->name('imports.store');
         Route::get('/technicians', fn (): View => view('manager.technicians.index'))->name('technicians.index');
         Route::get('/catalog', fn (): View => view('manager.catalog.index'))->name('catalog.index');
         Route::get('/staff', [ManagerStaffController::class, 'index'])->name('staff.index');
