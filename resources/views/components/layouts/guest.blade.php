@@ -12,7 +12,7 @@
         <header class="relative z-10 mx-auto flex w-full max-w-6xl items-center justify-between gap-4">
             <a href="{{ route('login') }}" class="inline-flex items-center gap-3 group">
                <img
-    src="{{ asset('images/Logo.png') }}"
+    src="{{ asset('images/logo.png') }}"
     alt="Signature Salon & Nail Spa logo"
     class="h-9 w-9 shrink-0 rounded-lg object-contain"
 />

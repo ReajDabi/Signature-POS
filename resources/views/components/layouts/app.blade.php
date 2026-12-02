@@ -136,7 +136,7 @@
                 @endphp
                 <a href="{{ $homeUrl }}" class="flex items-center gap-3 min-w-0">
                  <img
-    src="{{ asset('images/Logo.png') }}"
+    src="{{ asset('images/logo.png') }}"
     alt="Signature Salon & Nail Spa logo"
     class="h-9 w-9 shrink-0 rounded-lg object-contain"
 />
