@@ -1,49 +1,21 @@
-<x-layouts.app title="POS Terminal" portal="cashier" branchLabel="Tagum City Center · TCC" userName="Ana Reyes">
-    @php
-        $services = [
-            ['id' => 1, 'name' => 'Haircut (Women)', 'category' => 'Hair', 'price' => 350, 'duration_min' => 45, 'stock_note' => null, 'stock_status' => 'ok'],
-            ['id' => 2, 'name' => 'Haircut (Men)', 'category' => 'Hair', 'price' => 200, 'duration_min' => 30, 'stock_note' => null, 'stock_status' => 'ok'],
-            ['id' => 3, 'name' => 'Hair Color (Full)', 'category' => 'Hair', 'price' => 1800, 'duration_min' => 120, 'stock_note' => '7 tubes left', 'stock_status' => 'low'],
-            ['id' => 4, 'name' => 'Rebond', 'category' => 'Hair', 'price' => 2500, 'duration_min' => 180, 'stock_note' => '2 jars left', 'stock_status' => 'low'],
-            ['id' => 5, 'name' => 'Manicure', 'category' => 'Nail', 'price' => 250, 'duration_min' => 45, 'stock_note' => null, 'stock_status' => 'ok'],
-            ['id' => 6, 'name' => 'Pedicure', 'category' => 'Nail', 'price' => 300, 'duration_min' => 60, 'stock_note' => null, 'stock_status' => 'ok'],
-            ['id' => 7, 'name' => 'Gel Polish', 'category' => 'Nail', 'price' => 450, 'duration_min' => 60, 'stock_note' => null, 'stock_status' => 'ok'],
-            ['id' => 8, 'name' => 'Foot Spa', 'category' => 'Nail', 'price' => 500, 'duration_min' => 60, 'stock_note' => null, 'stock_status' => 'ok'],
-            ['id' => 9, 'name' => 'Bridal Makeup Trial', 'category' => 'Branch', 'price' => 1500, 'duration_min' => 90, 'stock_note' => null, 'stock_status' => 'ok'],
-        ];
-
-        $technicians = [
-            ['id' => 1, 'name' => 'Maria Santos', 'rate' => 15],
-            ['id' => 2, 'name' => 'Jun Reyes', 'rate' => 12],
-            ['id' => 3, 'name' => 'Ana Dela Cruz', 'rate' => 10],
-            ['id' => 4, 'name' => 'Liza Mendoza', 'rate' => 10],
-        ];
-
-        $discounts = [
-            ['id' => 0, 'label' => 'No Discount', 'scope' => 'none', 'type' => 'none', 'value' => 0],
-            ['id' => 1, 'label' => 'Senior citizen 20%', 'scope' => 'global', 'type' => 'percent', 'value' => 20],
-            ['id' => 2, 'label' => 'PWD 20%', 'scope' => 'global', 'type' => 'percent', 'value' => 20],
-            ['id' => 3, 'label' => 'Holiday Glam 15% Off (HQ Promo)', 'scope' => 'global', 'type' => 'percent', 'value' => 15],
-            ['id' => 4, 'label' => 'Payday ₱150 Off (HQ Promo)', 'scope' => 'global', 'type' => 'flat', 'value' => 150],
-            ['id' => 5, 'label' => 'Promo 100 off (Branch)', 'scope' => 'branch', 'type' => 'flat', 'value' => 100],
-        ];
-    @endphp
-
+<x-layouts.app title="POS Terminal" portal="cashier" :branchLabel="$branchLabel ?? 'Tagum City Center · TCC'" :userName="$cashierName ?? 'Cashier'">
     <div
         x-data="{
             services: @js($services),
             technicians: @js($technicians),
             discounts: @js($discounts),
+            checkoutUrl: @js(route('cashier.checkout.store')),
+            csrfToken: @js(csrf_token()),
+            branchLabel: @js($branchLabel ?? 'Tagum City Center · TCC'),
             category: 'All',
             search: '',
-            cart: [
-                { uid: 1, service_id: 3, name: 'Hair Color (Full)', price: 1800, qty: 1, technician_id: 1 },
-            ],
+            cart: [],
             discountId: 0,
-            cashTendered: 2000,
+            cashTendered: 0,
             idempotencyKey: 'POS-' + Math.random().toString(36).slice(2, 10).toUpperCase(),
             submitting: false,
             notice: null,
+            errorMessage: null,
             receipt: null,
             get filteredServices() {
                 const q = this.search.trim().toLowerCase();
@@ -78,10 +50,8 @@
             formatCents(cents) {
                 return '₱ ' + (cents / 100).toLocaleString('en-PH', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
             },
-            techName(id) {
-                return this.technicians.find((t) => t.id === Number(id))?.name || 'Unassigned';
-            },
             addToCart(svc) {
+                this.errorMessage = null;
                 const existing = this.cart.find((item) => item.service_id === svc.id);
                 if (existing) {
                     existing.qty += 1;
@@ -92,7 +62,7 @@
                         name: svc.name,
                         price: svc.price,
                         qty: 1,
-                        technician_id: this.technicians[0].id,
+                        technician_id: this.technicians[0]?.id ?? null,
                     });
                 }
             },
@@ -111,45 +81,67 @@
                 this.cart = [];
                 this.discountId = 0;
                 this.cashTendered = 0;
+                this.errorMessage = null;
             },
             setExactCash() {
                 this.cashTendered = (this.totalCents / 100).toFixed(2);
             },
-            completeSale() {
+            async completeSale() {
                 if (!this.canCheckout) return;
                 this.submitting = true;
-                const ref = 'TX-TCC-' + String(Math.floor(100 + Math.random() * 900));
-                const tenderedCents = Math.round(Number(this.cashTendered || 0) * 100);
+                this.errorMessage = null;
 
-                this.receipt = {
-                    ref,
-                    timestamp: new Date().toLocaleString('en-PH', { dateStyle: 'medium', timeStyle: 'short' }),
-                    cashier: 'Ana Reyes',
-                    discountLabel: this.selectedDiscount.type !== 'none' ? this.selectedDiscount.label : null,
-                    subtotal: this.formatCents(this.subtotalCents),
-                    discount: this.formatCents(this.discountCents),
-                    hasDiscount: this.discountCents > 0,
-                    total: this.formatCents(this.totalCents),
-                    tendered: this.formatCents(tenderedCents),
-                    change: this.formatCents(Math.max(0, this.changeCents)),
-                    items: this.cart.map((item) => ({
-                        name: item.name,
-                        qty: item.qty,
-                        technician: this.techName(item.technician_id),
-                        lineTotal: this.formatCents(Math.round(item.price * 100) * item.qty),
-                    })),
-                };
+                try {
+                    const response = await fetch(this.checkoutUrl, {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'Accept': 'application/json',
+                            'X-CSRF-TOKEN': this.csrfToken,
+                        },
+                        body: JSON.stringify({
+                            idempotency_key: this.idempotencyKey,
+                            discount_id: Number(this.discountId) > 0 ? Number(this.discountId) : null,
+                            cash_tendered: Number(this.cashTendered || 0).toFixed(2),
+                            items: this.cart.map((item) => ({
+                                service_id: Number(item.service_id),
+                                technician_id: Number(item.technician_id),
+                                qty: Number(item.qty),
+                            })),
+                        }),
+                    });
 
-                this.notice = `Completed ${ref} · Cash collected ${this.receipt.total}`;
-                this.clearTicket();
-                this.idempotencyKey = 'POS-' + Math.random().toString(36).slice(2, 10).toUpperCase();
-                this.submitting = false;
-                $dispatch('open-modal', 'pos-receipt');
+                    const data = await response.json();
+
+                    if (!response.ok) {
+                        const firstFieldError = data.errors ? Object.values(data.errors)[0]?.[0] : null;
+                        this.errorMessage = firstFieldError || data.message || 'Unable to complete checkout.';
+                        this.submitting = false;
+                        return;
+                    }
+
+                    this.receipt = data.receipt;
+                    this.notice = `Completed ${data.receipt.ref} · Cash collected ${data.receipt.total}`;
+                    this.clearTicket();
+                    this.idempotencyKey = 'POS-' + Math.random().toString(36).slice(2, 10).toUpperCase();
+                    this.submitting = false;
+                    $dispatch('open-modal', 'pos-receipt');
+                } catch (err) {
+                    this.errorMessage = 'Network error while recording sale. Click Complete Cash Sale again to retry safely.';
+                    this.submitting = false;
+                }
             },
         }"
         class="space-y-5"
     >
         <x-ui.notice />
+
+        <div
+            x-show="errorMessage"
+            x-cloak
+            class="rounded-xl border border-rose-500/40 bg-rose-500/12 px-4 py-3 text-xs font-medium text-rose-700 dark:text-rose-300"
+            x-text="errorMessage"
+        ></div>
 
         <div class="grid grid-cols-1 gap-6 xl:grid-cols-12 xl:items-start">
             {{-- Left: Service Menu --}}
@@ -340,7 +332,7 @@
                                 class="inline-flex w-full items-center justify-center gap-2 rounded-xl px-5 py-3 text-sm font-semibold transition"
                             >
                                 <x-ui.icon name="cash" class="h-4 w-4" />
-                                <span>Complete Cash Sale</span>
+                                <span x-text="submitting ? 'Recording Sale…' : 'Complete Cash Sale'"></span>
                             </button>
                         </div>
                     </div>
@@ -352,7 +344,7 @@
             <div x-show="receipt" class="space-y-4">
                 <div class="text-center border-b border-dashed border-theme pb-3 space-y-0.5">
                     <p class="font-display text-lg font-semibold text-theme-primary">Signature Salon & Nail Spa</p>
-                    <p class="text-xs text-theme-muted">Tagum City Center (TCC)</p>
+                    <p class="text-xs text-theme-muted" x-text="branchLabel"></p>
                     <p class="font-mono text-xs text-gold-accent pt-1" x-text="receipt?.ref"></p>
                     <p class="text-[11px] text-theme-muted" x-text="receipt?.timestamp + ' · Cashier: ' + receipt?.cashier"></p>
                 </div>

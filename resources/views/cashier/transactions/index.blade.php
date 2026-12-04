@@ -1,77 +1,9 @@
-<x-layouts.app title="Shift Transactions" portal="cashier" branchLabel="Tagum City Center · TCC" userName="Ana Reyes">
-    @php
-        $shiftTransactions = [
-            [
-                'id' => 41,
-                'ref' => 'TX-TCC-041',
-                'time' => '11:42 AM',
-                'services' => 'Rebond, Haircut (Women)',
-                'technicians' => 'Maria Santos, Jun Reyes',
-                'subtotal' => '₱ 2,850.00',
-                'discount' => '—',
-                'total' => '₱ 2,850.00',
-                'tendered' => '₱ 3,000.00',
-                'change' => '₱ 150.00',
-                'status' => 'completed',
-                'items' => [
-                    ['name' => 'Rebond', 'qty' => 1, 'tech' => 'Maria Santos', 'line' => '₱ 2,500.00'],
-                    ['name' => 'Haircut (Women)', 'qty' => 1, 'tech' => 'Jun Reyes', 'line' => '₱ 350.00'],
-                ],
-            ],
-            [
-                'id' => 40,
-                'ref' => 'TX-TCC-040',
-                'time' => '11:15 AM',
-                'services' => 'Gel Polish',
-                'technicians' => 'Ana Dela Cruz',
-                'subtotal' => '₱ 450.00',
-                'discount' => '—',
-                'total' => '₱ 450.00',
-                'tendered' => '₱ 500.00',
-                'change' => '₱ 50.00',
-                'status' => 'voided',
-                'items' => [
-                    ['name' => 'Gel Polish', 'qty' => 1, 'tech' => 'Ana Dela Cruz', 'line' => '₱ 450.00'],
-                ],
-            ],
-            [
-                'id' => 39,
-                'ref' => 'TX-TCC-039',
-                'time' => '10:34 AM',
-                'services' => 'Haircut (Women)',
-                'technicians' => 'Jun Reyes',
-                'subtotal' => '₱ 350.00',
-                'discount' => '-₱ 70.00 (Senior 20%)',
-                'total' => '₱ 280.00',
-                'tendered' => '₱ 300.00',
-                'change' => '₱ 20.00',
-                'status' => 'completed',
-                'items' => [
-                    ['name' => 'Haircut (Women)', 'qty' => 1, 'tech' => 'Jun Reyes', 'line' => '₱ 350.00'],
-                ],
-            ],
-            [
-                'id' => 38,
-                'ref' => 'TX-TCC-038',
-                'time' => '09:50 AM',
-                'services' => 'Hair Color (Full)',
-                'technicians' => 'Maria Santos',
-                'subtotal' => '₱ 1,800.00',
-                'discount' => '-₱ 100.00 (Promo)',
-                'total' => '₱ 1,700.00',
-                'tendered' => '₱ 2,000.00',
-                'change' => '₱ 300.00',
-                'status' => 'completed',
-                'items' => [
-                    ['name' => 'Hair Color (Full)', 'qty' => 1, 'tech' => 'Maria Santos', 'line' => '₱ 1,800.00'],
-                ],
-            ],
-        ];
-    @endphp
-
+<x-layouts.app title="Shift Transactions" portal="cashier" :branchLabel="$branchLabel ?? 'Tagum City Center · TCC'" :userName="$cashierName ?? 'Cashier'">
     <div
         x-data="{
             rows: @js($shiftTransactions),
+            branchLabel: @js($branchLabel ?? 'Tagum City Center · TCC'),
+            cashierName: @js($cashierName ?? 'Cashier'),
             search: '',
             statusFilter: 'all',
             selected: null,
@@ -100,9 +32,9 @@
         </x-ui.section-heading>
 
         <div class="grid grid-cols-1 gap-4 sm:grid-cols-3">
-            <x-ui.stat-card label="Shift Cash Collected" value="₱ 4,830.00" hint="3 completed tickets" icon="cash" valueTone="gold" />
-            <x-ui.stat-card label="Discounts Applied" value="₱ 170.00" hint="Senior & Promo" icon="discounts" />
-            <x-ui.stat-card label="Voided Tickets" value="1" hint="TX-TCC-040" icon="alert" badge="Manager Void" badgeTone="rose" />
+            <x-ui.stat-card label="Shift Cash Collected" :value="$kpis['cash_collected']" :hint="$kpis['completed_hint']" icon="cash" valueTone="gold" />
+            <x-ui.stat-card label="Discounts Applied" :value="$kpis['discounts_applied']" :hint="$kpis['discount_hint']" icon="discounts" />
+            <x-ui.stat-card label="Voided Tickets" :value="$kpis['voided_count']" :hint="$kpis['voided_hint']" icon="alert" badge="Manager Void" badgeTone="rose" />
         </div>
 
         <x-ui.card>
@@ -168,9 +100,9 @@
             <div x-show="selected" class="space-y-4">
                 <div class="text-center border-b border-dashed border-theme pb-3 space-y-0.5">
                     <p class="font-display text-lg font-semibold text-theme-primary">Signature Salon & Nail Spa</p>
-                    <p class="text-xs text-theme-muted">Tagum City Center (TCC)</p>
+                    <p class="text-xs text-theme-muted" x-text="branchLabel"></p>
                     <p class="font-mono text-xs text-gold-accent pt-1" x-text="selected?.ref"></p>
-                    <p class="text-[11px] text-theme-muted" x-text="selected?.time + ' · Cashier: Ana Reyes'"></p>
+                    <p class="text-[11px] text-theme-muted" x-text="selected?.time + ' · Cashier: ' + cashierName"></p>
                 </div>
 
                 <div class="space-y-2 text-xs">
