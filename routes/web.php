@@ -2,6 +2,8 @@
 
 use App\Enums\UserRole;
 use App\Http\Controllers\Auth\AuthenticatedSessionController;
+use App\Http\Controllers\Cashier\PosController as CashierPosController;
+use App\Http\Controllers\Cashier\ShiftTransactionController as CashierShiftTransactionController;
 use App\Http\Controllers\Hq\AuditController as HqAuditController;
 use App\Http\Controllers\Hq\DashboardController as HqDashboardController;
 use App\Http\Controllers\Hq\ReportController as HqReportController;
@@ -64,6 +66,9 @@ Route::prefix('cashier')
     ->name('cashier.')
     ->middleware(['auth', 'role:'.UserRole::BranchCashier->value])
     ->group(function (): void {
-        Route::get('/', fn (): View => view('cashier.pos'))->name('pos');
-        Route::get('/transactions', fn (): View => view('cashier.transactions.index'))->name('transactions.index');
+        Route::get('/', [CashierPosController::class, 'index'])->name('pos');
+        Route::post('/checkout', [CashierPosController::class, 'store'])
+            ->middleware('throttle:checkout')
+            ->name('checkout.store');
+        Route::get('/transactions', [CashierShiftTransactionController::class, 'index'])->name('transactions.index');
     });
