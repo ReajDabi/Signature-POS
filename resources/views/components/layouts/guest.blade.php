@@ -11,9 +11,11 @@
 
         <header class="relative z-10 mx-auto flex w-full max-w-6xl items-center justify-between gap-4">
             <a href="{{ route('login') }}" class="inline-flex items-center gap-3 group">
-                <span class="flex h-10 w-10 items-center justify-center rounded-xl border border-theme-strong bg-gold-soft font-display text-xl font-bold text-gold-accent transition group-hover:scale-105">
-                    S
-                </span>
+               <img
+    src="{{ asset('images/logo.png') }}"
+    alt="Signature Salon & Nail Spa logo"
+    class="h-9 w-9 shrink-0 rounded-lg object-contain"
+/>
                 <div>
                     <span class="block font-display text-lg font-semibold tracking-tight text-theme-primary leading-none">
                         Signature

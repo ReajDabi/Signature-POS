@@ -135,9 +135,11 @@
                     };
                 @endphp
                 <a href="{{ $homeUrl }}" class="flex items-center gap-3 min-w-0">
-                    <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-theme-strong bg-gold-soft font-display text-xl font-bold text-gold-accent">
-                        S
-                    </span>
+                 <img
+    src="{{ asset('images/logo.png') }}"
+    alt="Signature Salon & Nail Spa logo"
+    class="h-9 w-9 shrink-0 rounded-lg object-contain"
+/>
                     <div class="min-w-0">
                         <p class="truncate font-display text-lg font-semibold tracking-tight text-theme-primary leading-none">
                             Signature
