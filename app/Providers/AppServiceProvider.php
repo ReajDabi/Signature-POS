@@ -36,5 +36,11 @@ class AppServiceProvider extends ServiceProvider
 
             return Limit::perMinute(5)->by($email.'|'.$request->ip());
         });
+
+        RateLimiter::for('checkout', function (Request $request): Limit {
+            $userKey = $request->user()?->getAuthIdentifier() ?? 'guest';
+
+            return Limit::perMinute(30)->by($userKey.'|'.$request->ip());
+        });
     }
 }
