@@ -257,7 +257,12 @@ ls database/migrations | grep permission
 Teammates only (no PHP on their PC, so Composer runs in a temporary container):
 
 ```
-docker run --rm -u $(id -u):$(id -g) -v $(pwd):/var/www/html -w /var/www/html laravelsail/php84-composer:latest composer install --ignore-platform-reqs
+docker run --rm \
+  -u "$(id -u):$(id -g)" \
+  -v "$(pwd):/var/www/html" \
+  -w /var/www/html \
+  laravelsail/php84-composer:latest \
+  composer install --ignore-platform-reqs
 ```
 
 - `--rm` deletes the container afterwards. `-u` runs as this user. `id -u` and `id -g` print your user and group numbers, so new files belong to you.
