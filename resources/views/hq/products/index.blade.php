@@ -1,16 +1,4 @@
 <x-layouts.app title="Global Products" portal="hq">
-    @php
-        $initialProducts = [
-            ['id' => 1, 'name' => 'Hair Serum 100ml', 'unit' => 'bottle', 'used_in' => 2, 'lowest_status' => 'low', 'lowest_branch' => 'VSV', 'total_qty' => '52.00', 'is_active' => true],
-            ['id' => 2, 'name' => 'Hair Color Tube', 'unit' => 'tube', 'used_in' => 1, 'lowest_status' => 'low', 'lowest_branch' => 'TCC', 'total_qty' => '84.00', 'is_active' => true],
-            ['id' => 3, 'name' => 'Cuticle Oil', 'unit' => 'bottle', 'used_in' => 2, 'lowest_status' => 'low', 'lowest_branch' => 'APK', 'total_qty' => '36.00', 'is_active' => true],
-            ['id' => 4, 'name' => 'Nail Polish Remover', 'unit' => 'bottle', 'used_in' => 1, 'lowest_status' => 'out', 'lowest_branch' => 'APK', 'total_qty' => '18.00', 'is_active' => true],
-            ['id' => 5, 'name' => 'Gel Polish', 'unit' => 'bottle', 'used_in' => 1, 'lowest_status' => 'out', 'lowest_branch' => 'VSV', 'total_qty' => '42.00', 'is_active' => true],
-            ['id' => 6, 'name' => 'Rebond Cream', 'unit' => 'jar', 'used_in' => 1, 'lowest_status' => 'low', 'lowest_branch' => 'TCC', 'total_qty' => '11.00', 'is_active' => true],
-            ['id' => 7, 'name' => 'Argan Mask 500ml', 'unit' => 'jar', 'used_in' => 0, 'lowest_status' => 'ok', 'lowest_branch' => 'All', 'total_qty' => '30.00', 'is_active' => false],
-        ];
-    @endphp
-
     <div
         x-data="{
             products: @js($initialProducts),
@@ -22,8 +10,9 @@
             get filtered() {
                 const q = this.search.trim().toLowerCase();
                 return this.products.filter((p) => {
-                    const matchQ = !q || p.name.toLowerCase().includes(q) || p.unit.toLowerCase().includes(q);
+                    const matchQ = !q || p.name.toLowerCase().includes(q) || p.unit.toLowerCase().includes(q) || (p.source_branch_code && p.source_branch_code.toLowerCase().includes(q));
                     const matchStock = this.stockFilter === 'all'
+                        || (this.stockFilter === 'unassigned' ? p.used_in === 0 : null)
                         || (this.stockFilter === 'alerts' ? p.lowest_status !== 'ok' : p.lowest_status === this.stockFilter);
                     return matchQ && matchStock;
                 });
@@ -56,6 +45,7 @@
                         name: this.form.name.trim(),
                         unit: this.form.unit,
                         used_in: 0,
+                        source_branch_code: null,
                         lowest_status: 'ok',
                         lowest_branch: 'All',
                         total_qty: '0.00',
@@ -97,6 +87,7 @@
                     </div>
                     <select x-model="stockFilter" class="sig-input rounded-xl px-3 py-2 text-xs">
                         <option value="all">All Stock</option>
+                        <option value="unassigned">Unassigned to Service</option>
                         <option value="alerts">Low & Out</option>
                         <option value="out">Out of Stock</option>
                         <option value="low">Low Stock</option>
@@ -112,7 +103,7 @@
                         <tr class="border-b border-theme">
                             <th class="pb-3 text-left text-xs font-medium text-theme-muted">Product</th>
                             <th class="pb-3 text-left text-xs font-medium text-theme-muted">Unit</th>
-                            <th class="pb-3 text-center text-xs font-medium text-theme-muted">Services</th>
+                            <th class="pb-3 text-left text-xs font-medium text-theme-muted">Service Assignment</th>
                             <th class="pb-3 text-right text-xs font-medium text-theme-muted">On Hand</th>
                             <th class="pb-3 text-left text-xs font-medium text-theme-muted pl-4">Stock Alert</th>
                             <th class="pb-3 text-left text-xs font-medium text-theme-muted">Status</th>
@@ -122,15 +113,29 @@
                     <tbody class="divide-y divide-theme">
                         <template x-for="prod in filtered" :key="prod.id">
                             <tr class="hover:bg-theme-elevated/45 transition">
-                                <td class="py-3.5 pr-4 font-medium text-theme-primary" x-text="prod.name"></td>
+                                <td class="py-3.5 pr-4">
+                                    <div class="font-medium text-theme-primary" x-text="prod.name"></div>
+                                    <div x-show="prod.source_branch_code" x-cloak class="mt-1">
+                                        <span
+                                            class="inline-flex items-center rounded-md border border-sky-500/35 bg-sky-500/10 px-2 py-0.5 font-mono text-[11px] font-medium text-sky-800 dark:text-sky-300"
+                                            x-text="'Imported from: ' + prod.source_branch_code"
+                                        ></span>
+                                    </div>
+                                </td>
                                 <td class="py-3.5 pr-4 text-xs uppercase tracking-wider text-theme-muted" x-text="prod.unit"></td>
-                                <td class="py-3.5 pr-4 text-center">
+                                <td class="py-3.5 pr-4">
                                     <span
                                         x-show="prod.used_in > 0"
                                         class="inline-flex items-center rounded-full bg-gold-soft px-2.5 py-0.5 text-xs font-semibold text-gold-accent tabular-nums"
-                                        x-text="prod.used_in"
+                                        x-text="prod.used_in + (prod.used_in === 1 ? ' service' : ' services')"
                                     ></span>
-                                    <span x-show="prod.used_in === 0" class="text-xs text-theme-muted">—</span>
+                                    <span
+                                        x-show="prod.used_in === 0"
+                                        x-cloak
+                                        class="inline-flex items-center rounded-lg border border-amber-500/45 bg-amber-500/12 px-2.5 py-0.5 text-xs font-medium text-amber-900 dark:text-amber-300"
+                                    >
+                                        Not assigned to a specific service
+                                    </span>
                                 </td>
                                 <td class="py-3.5 pr-4 text-right tabular-nums text-theme-secondary" x-text="prod.total_qty"></td>
                                 <td class="py-3.5 pl-4 pr-4">
@@ -206,7 +211,7 @@
                         <option value="jar">jar</option>
                         <option value="pack">pack</option>
                         <option value="roll">roll</option>
-                        <option value="piece">piece</option>
+                        <option value="pcs">pcs</option>
                         <option value="ml">ml</option>
                     </select>
                 </div>

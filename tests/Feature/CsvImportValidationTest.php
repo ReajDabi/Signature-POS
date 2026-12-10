@@ -38,13 +38,13 @@ class CsvImportValidationTest extends TestCase
         BranchInventory::create([
             'branch_id' => $branch->id,
             'product_id' => $cream->id,
-            'qty_on_hand' => '10.50',
+            'qty_on_hand' => '10.00',
             'low_stock_threshold' => '5.00',
         ]);
 
         $csv = implode("\n", [
             'product_name,qty',
-            'Rebond Cream,4.25',
+            'Rebond Cream,5',
             'Hair Serum 100ml,12',
         ]);
 
@@ -59,7 +59,7 @@ class CsvImportValidationTest extends TestCase
 
         app(TenantContext::class)->set($branch->id);
 
-        $this->assertSame('14.75', (string) BranchInventory::where('product_id', $cream->id)->value('qty_on_hand'));
+        $this->assertSame('15.00', (string) BranchInventory::where('product_id', $cream->id)->value('qty_on_hand'));
         $this->assertSame('12.00', (string) BranchInventory::where('product_id', $serum->id)->value('qty_on_hand'));
 
         $this->assertSame(2, InventoryLog::where('reason', 'import')->count());
@@ -81,6 +81,38 @@ class CsvImportValidationTest extends TestCase
         $this->assertSame($manager->id, $audit->user_id);
         $this->assertSame('ImportBatch', $audit->subject_type);
         $this->assertSame($batch->id, $audit->subject_id);
+    }
+
+    public function test_unknown_valid_products_in_csv_are_auto_cataloged_with_source_branch_and_stocked(): void
+    {
+        $branch = Branch::factory()->create(['name' => 'Tagum City Center', 'code' => 'TCC']);
+        $manager = User::factory()->manager($branch)->create();
+
+        $csv = implode("\n", [
+            'product_name,qty',
+            'Cold Brew Hair Mist,9',
+        ]);
+
+        $this->actingAs($manager)
+            ->post(route('manager.imports.store'), [
+                'type' => ImportType::Restock->value,
+                'file' => $this->csvUpload($csv, 'branch-new-item.csv'),
+            ])
+            ->assertRedirect(route('manager.imports.index'))
+            ->assertSessionHas('status');
+
+        $product = Product::where('name', 'Cold Brew Hair Mist')->first();
+        $this->assertNotNull($product);
+        $this->assertSame('pcs', $product->unit);
+        $this->assertSame($branch->id, $product->source_branch_id);
+        $this->assertTrue($product->is_active);
+
+        app(TenantContext::class)->set($branch->id);
+
+        $this->assertSame('9.00', (string) BranchInventory::where('product_id', $product->id)->value('qty_on_hand'));
+
+        $audit = AuditLog::where('action', 'import.completed')->firstOrFail();
+        $this->assertSame(1, $audit->new_value['auto_cataloged'] ?? null);
     }
 
     public function test_empty_file_and_invalid_headers_are_rejected_before_touching_database(): void
@@ -120,6 +152,7 @@ class CsvImportValidationTest extends TestCase
 
         $activeProduct = Product::create(['name' => 'Keratin Mask', 'unit' => 'tub', 'is_active' => true]);
         $inactiveProduct = Product::create(['name' => 'Discontinued Rinse', 'unit' => 'bottle', 'is_active' => false]);
+        $productDecimal = Product::create(['name' => 'Silk Leave-In', 'unit' => 'bottle', 'is_active' => true]);
         $productNonNumeric = Product::create(['name' => 'Argan Serum', 'unit' => 'bottle', 'is_active' => true]);
         $productZero = Product::create(['name' => 'Color Developer', 'unit' => 'bottle', 'is_active' => true]);
         $productNegative = Product::create(['name' => 'Hair Tonic', 'unit' => 'bottle', 'is_active' => true]);
@@ -133,15 +166,16 @@ class CsvImportValidationTest extends TestCase
 
         $csv = implode("\n", [
             'product_name,qty',
-            'Keratin Mask,3.50',          // Row 2: valid
+            'Keratin Mask,3',             // Row 2: valid whole integer
             '   ,5',                      // Row 3: missing product_name
-            'Unknown Shampoo,4',          // Row 4: unrecognized product
+            '12345,4',                    // Row 4: purely numeric product_name
             'Discontinued Rinse,2',       // Row 5: inactive product
-            'Argan Serum,abc',            // Row 6: non-numeric qty
-            'Color Developer,0',          // Row 7: zero qty
-            'Hair Tonic,-5',              // Row 8: negative qty
-            '   ',                        // Row 9: blank row
-            'Keratin Mask,1,extra_col',   // Row 10: mismatched columns
+            'Silk Leave-In,3.50',         // Row 6: decimal qty rejected
+            'Argan Serum,abc',            // Row 7: non-numeric qty
+            'Color Developer,0',          // Row 8: zero qty
+            'Hair Tonic,-5',              // Row 9: negative qty
+            '   ',                        // Row 10: blank row
+            'Keratin Mask,1,extra_col',   // Row 11: mismatched columns
         ]);
 
         $this->actingAs($manager)
@@ -154,17 +188,19 @@ class CsvImportValidationTest extends TestCase
 
         app(TenantContext::class)->set($branch->id);
 
-        // Only Row 2 (+3.50) should have updated inventory: 8.00 + 3.50 = 11.50
-        $this->assertSame('11.50', (string) BranchInventory::where('product_id', $activeProduct->id)->value('qty_on_hand'));
+        // Only Row 2 (+3) should have updated inventory: 8.00 + 3.00 = 11.00
+        $this->assertSame('11.00', (string) BranchInventory::where('product_id', $activeProduct->id)->value('qty_on_hand'));
+        $this->assertNull(Product::where('name', '12345')->first());
         $this->assertNull(BranchInventory::where('product_id', $inactiveProduct->id)->first());
+        $this->assertNull(BranchInventory::where('product_id', $productDecimal->id)->first());
         $this->assertNull(BranchInventory::where('product_id', $productNonNumeric->id)->first());
         $this->assertNull(BranchInventory::where('product_id', $productZero->id)->first());
         $this->assertNull(BranchInventory::where('product_id', $productNegative->id)->first());
 
         $batch = ImportBatch::firstOrFail();
-        $this->assertSame(9, $batch->total_rows);
+        $this->assertSame(10, $batch->total_rows);
         $this->assertSame(1, $batch->imported);
-        $this->assertSame(8, $batch->failed);
+        $this->assertSame(9, $batch->failed);
         $this->assertSame(ImportStatus::Failed, $batch->status);
 
         $errorsByRow = collect($batch->error_log)->keyBy('row');
@@ -174,8 +210,9 @@ class CsvImportValidationTest extends TestCase
         $this->assertSame('qty', $errorsByRow[6]['field']);
         $this->assertSame('qty', $errorsByRow[7]['field']);
         $this->assertSame('qty', $errorsByRow[8]['field']);
-        $this->assertSame('row', $errorsByRow[9]['field']);
+        $this->assertSame('qty', $errorsByRow[9]['field']);
         $this->assertSame('row', $errorsByRow[10]['field']);
+        $this->assertSame('row', $errorsByRow[11]['field']);
 
         $this->assertDatabaseHas('audit_logs', [
             'branch_id' => $branch->id,
