@@ -37,6 +37,9 @@ Route::prefix('hq')
         Route::get('/branches', fn (): View => view('hq.branches.index'))->name('branches.index');
         Route::get('/services', fn (): View => view('hq.services.index'))->name('services.index');
         Route::get('/products', [HqProductController::class, 'index'])->name('products.index');
+        Route::post('/products', [HqProductController::class, 'store'])->name('products.store');
+        Route::put('/products/{product}', [HqProductController::class, 'update'])->name('products.update');
+        Route::patch('/products/{product}/toggle', [HqProductController::class, 'toggle'])->name('products.toggle');
         Route::get('/discounts', fn (): View => view('hq.discounts.index'))->name('discounts.index');
         Route::get('/users', [HqUserController::class, 'index'])->name('users.index');
         Route::post('/users', [HqUserController::class, 'store'])->name('users.store');
@@ -53,6 +56,7 @@ Route::prefix('manager')
         Route::get('/', fn (): View => view('manager.dashboard'))->name('dashboard');
         Route::get('/transactions', fn (): View => view('manager.transactions.index'))->name('transactions.index');
         Route::get('/inventory', [ManagerInventoryController::class, 'index'])->name('inventory.index');
+        Route::patch('/inventory/{inventory}', [ManagerInventoryController::class, 'update'])->name('inventory.update');
         Route::get('/imports', [ManagerImportController::class, 'index'])->name('imports.index');
         Route::post('/imports', [ManagerImportController::class, 'store'])->name('imports.store');
         Route::get('/technicians', fn (): View => view('manager.technicians.index'))->name('technicians.index');

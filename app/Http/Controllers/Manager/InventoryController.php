@@ -5,8 +5,11 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Manager;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Manager\UpdateBranchInventoryRequest;
 use App\Models\BranchInventory;
 use App\Models\InventoryLog;
+use App\Services\InventoryAdjustmentService;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
@@ -43,6 +46,7 @@ class InventoryController extends Controller
                 ->where('branch_id', $user->branch_id)
                 ->with(['product', 'user'])
                 ->latest('created_at')
+                ->latest('id')
                 ->limit(50)
                 ->get()
                 ->map(static function (InventoryLog $log): array {
@@ -98,5 +102,18 @@ class InventoryController extends Controller
             'initialInventory' => $initialInventory,
             'initialLogs' => $initialLogs,
         ]);
+    }
+
+    public function update(
+        UpdateBranchInventoryRequest $request,
+        BranchInventory $inventory,
+        InventoryAdjustmentService $adjustmentService,
+    ): RedirectResponse {
+        $updated = $adjustmentService->adjust($inventory, $request->validated(), $request->user());
+        $productName = $updated->product?->name ?? 'Item';
+
+        return redirect()
+            ->route('manager.inventory.index')
+            ->with('status', "Updated {$productName} stock.");
     }
 }
