@@ -6,10 +6,12 @@ use App\Http\Controllers\Cashier\PosController as CashierPosController;
 use App\Http\Controllers\Cashier\ShiftTransactionController as CashierShiftTransactionController;
 use App\Http\Controllers\Hq\AuditController as HqAuditController;
 use App\Http\Controllers\Hq\DashboardController as HqDashboardController;
+use App\Http\Controllers\Hq\ProductController as HqProductController;
 use App\Http\Controllers\Hq\ReportController as HqReportController;
 use App\Http\Controllers\Hq\UserController as HqUserController;
 use App\Http\Controllers\Manager\AuditController as ManagerAuditController;
 use App\Http\Controllers\Manager\ImportController as ManagerImportController;
+use App\Http\Controllers\Manager\InventoryController as ManagerInventoryController;
 use App\Http\Controllers\Manager\StaffController as ManagerStaffController;
 use Illuminate\Support\Facades\Route;
 use Illuminate\View\View;
@@ -34,7 +36,7 @@ Route::prefix('hq')
         Route::get('/', [HqDashboardController::class, 'index'])->name('dashboard');
         Route::get('/branches', fn (): View => view('hq.branches.index'))->name('branches.index');
         Route::get('/services', fn (): View => view('hq.services.index'))->name('services.index');
-        Route::get('/products', fn (): View => view('hq.products.index'))->name('products.index');
+        Route::get('/products', [HqProductController::class, 'index'])->name('products.index');
         Route::get('/discounts', fn (): View => view('hq.discounts.index'))->name('discounts.index');
         Route::get('/users', [HqUserController::class, 'index'])->name('users.index');
         Route::post('/users', [HqUserController::class, 'store'])->name('users.store');
@@ -50,7 +52,7 @@ Route::prefix('manager')
     ->group(function (): void {
         Route::get('/', fn (): View => view('manager.dashboard'))->name('dashboard');
         Route::get('/transactions', fn (): View => view('manager.transactions.index'))->name('transactions.index');
-        Route::get('/inventory', fn (): View => view('manager.inventory.index'))->name('inventory.index');
+        Route::get('/inventory', [ManagerInventoryController::class, 'index'])->name('inventory.index');
         Route::get('/imports', [ManagerImportController::class, 'index'])->name('imports.index');
         Route::post('/imports', [ManagerImportController::class, 'store'])->name('imports.store');
         Route::get('/technicians', fn (): View => view('manager.technicians.index'))->name('technicians.index');

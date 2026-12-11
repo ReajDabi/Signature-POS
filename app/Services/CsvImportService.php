@@ -24,14 +24,17 @@ final class CsvImportService
 
     private const MAX_DATA_ROWS = 2000;
 
+    private const MAX_PRODUCT_NAME_LENGTH = 150;
+
     public function __construct(
         private readonly AuditLogger $audit,
         private readonly TenantContext $tenant,
     ) {}
 
     /**
-     * Validate headers, inspect every row for garbage/duplicates, apply valid stock updates
-     * atomically inside a transaction, and persist an ImportBatch + AuditLog record.
+     * Validate headers, inspect every row for garbage/duplicates before catalog lookup,
+     * auto-catalog valid unknown branch products, apply stock updates atomically,
+     * and persist an ImportBatch + AuditLog record.
      *
      * @throws ValidationException
      */
@@ -57,7 +60,7 @@ final class CsvImportService
 
         $productsByLowerName = Product::query()
             ->get(['id', 'name', 'is_active'])
-            ->keyBy(static fn (Product $product): string => mb_strtolower(trim($product->name)));
+            ->keyBy(static fn (Product $product): string => mb_strtolower(self::normalizeProductName($product->name)));
 
         $existingInventoryProductIds = BranchInventory::query()
             ->where('branch_id', $branchId)
@@ -66,7 +69,8 @@ final class CsvImportService
             ->flip()
             ->all();
 
-        $seenProductIds = [];
+        /** @var array<string, int> $seenProductRows Maps normalized lowercase product name => first CSV row number */
+        $seenProductRows = [];
         $validOperations = [];
         $errors = [];
 
@@ -91,57 +95,32 @@ final class CsvImportService
             }
 
             $mapped = array_combine($headers, $row);
-            $rawProductName = trim((string) ($mapped['product_name'] ?? ''));
+            $normalizedName = self::normalizeProductName((string) ($mapped['product_name'] ?? ''));
             $rawQty = trim((string) ($mapped['qty'] ?? ''));
 
-            if ($rawProductName === '') {
-                $errors[] = $this->formatError($rowNumber, 'product_name', $rawProductName, 'Product name is required.');
+            if ($normalizedName === '') {
+                $errors[] = $this->formatError($rowNumber, 'product_name', '', 'Product name is required.');
 
                 continue;
             }
 
-            /** @var Product|null $product */
-            $product = $productsByLowerName->get(mb_strtolower($rawProductName));
-
-            if ($product === null) {
+            if (mb_strlen($normalizedName) > self::MAX_PRODUCT_NAME_LENGTH) {
                 $errors[] = $this->formatError(
                     $rowNumber,
                     'product_name',
-                    $rawProductName,
-                    "Product \"{$rawProductName}\" not found in master catalog.",
+                    $normalizedName,
+                    'Product name must not exceed '.self::MAX_PRODUCT_NAME_LENGTH.' characters.',
                 );
 
                 continue;
             }
 
-            if (! $product->is_active) {
+            if (preg_match('/^\d+(?:\.\d+)?$/', $normalizedName) === 1) {
                 $errors[] = $this->formatError(
                     $rowNumber,
                     'product_name',
-                    $rawProductName,
-                    "Product \"{$product->name}\" is inactive in master catalog.",
-                );
-
-                continue;
-            }
-
-            if (isset($seenProductIds[$product->id])) {
-                $errors[] = $this->formatError(
-                    $rowNumber,
-                    'product_name',
-                    $rawProductName,
-                    "Duplicate entry for \"{$product->name}\" within the same CSV file.",
-                );
-
-                continue;
-            }
-
-            if ($type === ImportType::InitialStock && isset($existingInventoryProductIds[$product->id])) {
-                $errors[] = $this->formatError(
-                    $rowNumber,
-                    'product_name',
-                    $rawProductName,
-                    "Opening stock already exists for \"{$product->name}\" in this branch.",
+                    $normalizedName,
+                    'Product name cannot be purely numeric.',
                 );
 
                 continue;
@@ -153,24 +132,63 @@ final class CsvImportService
                 continue;
             }
 
-            $normalizedQty = $this->parseNumericString($rawQty);
+            $normalizedQty = $this->parseWholeIntegerString($rawQty);
 
             if ($normalizedQty === null) {
-                $errors[] = $this->formatError($rowNumber, 'qty', $rawQty, 'Quantity must be a valid number.');
+                $errors[] = $this->formatError(
+                    $rowNumber,
+                    'qty',
+                    $rawQty,
+                    "Quantity \"{$rawQty}\" must be a positive whole integer.",
+                );
 
                 continue;
             }
 
-            if (Money::compare($normalizedQty, '0.00') <= 0) {
-                $errors[] = $this->formatError($rowNumber, 'qty', $rawQty, 'Quantity must be greater than zero.');
+            $lowerName = mb_strtolower($normalizedName);
+
+            if (isset($seenProductRows[$lowerName])) {
+                $firstRow = $seenProductRows[$lowerName];
+                $errors[] = $this->formatError(
+                    $rowNumber,
+                    'product_name',
+                    $normalizedName,
+                    "Duplicate entry for \"{$normalizedName}\" within the same CSV file (first seen on Row {$firstRow}).",
+                );
 
                 continue;
             }
 
-            $seenProductIds[$product->id] = true;
+            /** @var Product|null $product */
+            $product = $productsByLowerName->get($lowerName);
+
+            if ($product !== null && ! $product->is_active) {
+                $errors[] = $this->formatError(
+                    $rowNumber,
+                    'product_name',
+                    $normalizedName,
+                    "Product \"{$product->name}\" is inactive in master catalog.",
+                );
+
+                continue;
+            }
+
+            if ($product !== null && $type === ImportType::InitialStock && isset($existingInventoryProductIds[$product->id])) {
+                $errors[] = $this->formatError(
+                    $rowNumber,
+                    'product_name',
+                    $normalizedName,
+                    "Opening stock already exists for \"{$product->name}\" in this branch.",
+                );
+
+                continue;
+            }
+
+            $seenProductRows[$lowerName] = $rowNumber;
 
             $validOperations[] = [
                 'product' => $product,
+                'name' => $normalizedName,
                 'qty' => $normalizedQty,
             ];
         }
@@ -192,10 +210,28 @@ final class CsvImportService
             $errors,
             $validOperations,
         ): ImportBatch {
+            $autoCatalogedCount = 0;
+
             foreach ($validOperations as $operation) {
-                /** @var Product $product */
+                /** @var Product|null $product */
                 $product = $operation['product'];
                 $qty = $operation['qty'];
+
+                if ($product === null) {
+                    $product = Product::query()
+                        ->whereRaw('LOWER(name) = ?', [mb_strtolower($operation['name'])])
+                        ->first();
+
+                    if ($product === null) {
+                        $product = Product::create([
+                            'name' => $operation['name'],
+                            'unit' => 'pcs',
+                            'source_branch_id' => $branchId,
+                            'is_active' => true,
+                        ]);
+                        $autoCatalogedCount++;
+                    }
+                }
 
                 $inventory = BranchInventory::query()
                     ->where('branch_id', $branchId)
@@ -204,7 +240,7 @@ final class CsvImportService
                     ->first();
 
                 if ($inventory === null) {
-                    $inventory = BranchInventory::create([
+                    BranchInventory::create([
                         'branch_id' => $branchId,
                         'product_id' => $product->id,
                         'qty_on_hand' => $qty,
@@ -253,6 +289,7 @@ final class CsvImportService
                     'filename' => $batch->filename,
                     'total_rows' => $totalRows,
                     'imported' => $importedCount,
+                    'auto_cataloged' => $autoCatalogedCount,
                     'failed' => $failedCount,
                     'status' => $status->value,
                 ],
@@ -404,9 +441,14 @@ final class CsvImportService
         return true;
     }
 
-    private function parseNumericString(string $raw): ?string
+    private static function normalizeProductName(string $raw): string
     {
-        if (! preg_match('/^[+-]?\d+(?:\.\d+)?$/', $raw)) {
+        return (string) preg_replace('/\s+/u', ' ', trim($raw));
+    }
+
+    private function parseWholeIntegerString(string $raw): ?string
+    {
+        if (preg_match('/^\+?[1-9]\d*$/', $raw) !== 1) {
             return null;
         }
 
