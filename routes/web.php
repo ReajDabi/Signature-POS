@@ -8,6 +8,7 @@ use App\Http\Controllers\Hq\AuditController as HqAuditController;
 use App\Http\Controllers\Hq\DashboardController as HqDashboardController;
 use App\Http\Controllers\Hq\ProductController as HqProductController;
 use App\Http\Controllers\Hq\ReportController as HqReportController;
+use App\Http\Controllers\Hq\ServiceController as HqServiceController;
 use App\Http\Controllers\Hq\UserController as HqUserController;
 use App\Http\Controllers\Manager\AuditController as ManagerAuditController;
 use App\Http\Controllers\Manager\ImportController as ManagerImportController;
@@ -35,7 +36,11 @@ Route::prefix('hq')
     ->group(function (): void {
         Route::get('/', [HqDashboardController::class, 'index'])->name('dashboard');
         Route::get('/branches', fn (): View => view('hq.branches.index'))->name('branches.index');
-        Route::get('/services', fn (): View => view('hq.services.index'))->name('services.index');
+        Route::get('/services', [HqServiceController::class, 'index'])->name('services.index');
+        Route::post('/services', [HqServiceController::class, 'store'])->name('services.store');
+        Route::put('/services/{service}', [HqServiceController::class, 'update'])->name('services.update');
+        Route::patch('/services/{service}/toggle', [HqServiceController::class, 'toggle'])->name('services.toggle');
+        Route::put('/services/{service}/bom', [HqServiceController::class, 'syncBom'])->name('services.bom.update');
         Route::get('/products', [HqProductController::class, 'index'])->name('products.index');
         Route::post('/products', [HqProductController::class, 'store'])->name('products.store');
         Route::put('/products/{product}', [HqProductController::class, 'update'])->name('products.update');
