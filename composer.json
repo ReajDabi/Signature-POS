@@ -85,6 +85,17 @@
         "allow-plugins": {
             "pestphp/pest-plugin": true,
             "php-http/discovery": true
+        },
+        "policy": {
+            "advisories": {
+                "ignore-id": ["PKSA-4hy6-m98j-dz9f", "PKSA-8qx3-n5y5-vvnd"]
+            }
+        },
+        "audit": {
+            "ignore": {
+                "PKSA-4hy6-m98j-dz9f": "False-positive Packagist OR range; already patched in Laravel 13.27.0",
+                "PKSA-8qx3-n5y5-vvnd": "False-positive Packagist OR range; already patched in Laravel 12.1.1"
+            }
         }
     },
     "minimum-stability": "stable",

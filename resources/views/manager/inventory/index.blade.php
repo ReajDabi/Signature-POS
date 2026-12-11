@@ -1,22 +1,4 @@
-<x-layouts.app title="Branch Inventory" portal="manager" branchLabel="Tagum City Center · TCC">
-    @php
-        $initialInventory = [
-            ['id' => 1, 'product' => 'Hair Serum 100ml', 'unit' => 'bottle', 'qty_on_hand' => '18.00', 'low_stock_threshold' => '5.00'],
-            ['id' => 2, 'product' => 'Hair Color Tube', 'unit' => 'tube', 'qty_on_hand' => '7.00', 'low_stock_threshold' => '10.00'],
-            ['id' => 3, 'product' => 'Cuticle Oil', 'unit' => 'bottle', 'qty_on_hand' => '6.00', 'low_stock_threshold' => '4.00'],
-            ['id' => 4, 'product' => 'Nail Polish Remover', 'unit' => 'bottle', 'qty_on_hand' => '0.00', 'low_stock_threshold' => '3.00'],
-            ['id' => 5, 'product' => 'Gel Polish', 'unit' => 'bottle', 'qty_on_hand' => '14.00', 'low_stock_threshold' => '8.00'],
-            ['id' => 6, 'product' => 'Rebond Cream', 'unit' => 'jar', 'qty_on_hand' => '2.00', 'low_stock_threshold' => '2.00'],
-        ];
-
-        $initialLogs = [
-            ['id' => 101, 'time' => '2026-11-26 11:42', 'product' => 'Rebond Cream', 'change' => '-1.00', 'unit' => 'jar', 'reason' => 'sale', 'user' => 'Ana Reyes'],
-            ['id' => 100, 'time' => '2026-11-26 09:50', 'product' => 'Hair Color Tube', 'change' => '-1.00', 'unit' => 'tube', 'reason' => 'sale', 'user' => 'Ana Reyes'],
-            ['id' => 99, 'time' => '2026-11-25 14:10', 'product' => 'Hair Serum 100ml', 'change' => '+12.00', 'unit' => 'bottle', 'reason' => 'restock', 'user' => 'Tagum City Center Manager'],
-            ['id' => 98, 'time' => '2026-11-23 11:09', 'product' => 'Gel Polish', 'change' => '+14.00', 'unit' => 'bottle', 'reason' => 'import', 'user' => 'Tagum City Center Manager'],
-        ];
-    @endphp
-
+<x-layouts.app title="Branch Inventory" portal="manager" :branchLabel="$branchLabel">
     <div
         x-data="{
             items: @js($initialInventory),
@@ -88,7 +70,7 @@
                         change: (change > 0 ? '+' : '') + change.toFixed(2),
                         unit: this.selectedItem.unit,
                         reason,
-                        user: 'Tagum City Center Manager',
+                        user: 'Branch Manager',
                     });
                 }
 
@@ -169,7 +151,14 @@
                     <tbody class="divide-y divide-theme">
                         <template x-for="item in filteredStock" :key="item.id">
                             <tr class="hover:bg-theme-elevated/45 transition">
-                                <td class="py-3.5 pr-4 font-medium text-theme-primary" x-text="item.product"></td>
+                                <td class="py-3.5 pr-4">
+                                    <div class="font-medium text-theme-primary" x-text="item.product"></div>
+                                    <div x-show="item.used_in === 0" x-cloak class="mt-1">
+                                        <span class="inline-flex items-center rounded-md border border-amber-500/45 bg-amber-500/12 px-2 py-0.5 text-[11px] font-medium text-amber-900 dark:text-amber-300">
+                                            Not assigned to a specific service
+                                        </span>
+                                    </div>
+                                </td>
                                 <td class="py-3.5 pr-4 font-mono text-xs text-theme-muted" x-text="item.unit"></td>
                                 <td class="py-3.5 pr-4 text-right font-semibold tabular-nums text-theme-primary" x-text="item.qty_on_hand"></td>
                                 <td class="py-3.5 pr-4 text-right tabular-nums text-theme-muted" x-text="item.low_stock_threshold"></td>

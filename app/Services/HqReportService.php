@@ -278,7 +278,7 @@ final class HqReportService
                 $techName = $commission->technician?->name ?? 'Technician #'.$techId;
                 $grouped[$key] = [
                     'name' => $techName.' ('.$branchCode.')',
-                    'rate' => rtrim(rtrim((string) $commission->rate, '0'), '.').'%',
+                    'rate' => rtrim(rtrim((string) $commission->rate, '12'), '.').'%',
                     'items' => 0,
                     'raw_paid' => '0.00',
                     'raw_unpaid' => '0.00',
