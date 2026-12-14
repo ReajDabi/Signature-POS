@@ -1,54 +1,16 @@
-<x-layouts.app title="Branch Dashboard" portal="manager" branchLabel="Tagum City Center · TCC">
+<x-layouts.app title="Branch Dashboard" portal="manager" :branchLabel="$branchLabel">
     @php
-        $kpis = [
-            ['label' => 'Sales (Today)', 'value' => '₱ 8,150.00', 'hint' => '14 checkouts', 'icon' => 'cash', 'badge' => '+9.2%', 'tone' => 'emerald'],
-            ['label' => 'Revenue (MTD)', 'value' => '₱ 121,450.00', 'hint' => '42.6% of network', 'icon' => 'reports', 'badge' => 'On Track', 'tone' => 'gold'],
-            ['label' => 'Low Stock Alerts', 'value' => '3', 'hint' => '2 low · 1 critical', 'icon' => 'alert', 'badge' => 'Restock Due', 'tone' => 'amber'],
-            ['label' => 'Unpaid Commissions', 'value' => '₱ 4,840.00', 'hint' => '4 technicians', 'icon' => 'technicians', 'badge' => 'Pending', 'tone' => 'amber'],
-        ];
-
-        $lowStockItems = [
-            ['product' => 'Rebond Cream', 'qty' => '2.00', 'min' => '2.00', 'unit' => 'jar', 'status' => 'low'],
-            ['product' => 'Hair Color Tube', 'qty' => '7.00', 'min' => '10.00', 'unit' => 'tube', 'status' => 'low'],
-            ['product' => 'Nail Polish Remover', 'qty' => '0.00', 'min' => '3.00', 'unit' => 'bottle', 'status' => 'out'],
-            ['product' => 'Cuticle Oil', 'qty' => '6.00', 'min' => '4.00', 'unit' => 'bottle', 'status' => 'ok'],
-        ];
-
-        $recentTransactions = [
-            ['ref' => 'TX-TCC-041', 'time' => '11:42 AM', 'cashier' => 'Ana Reyes', 'services' => 'Rebond, Hair Serum Care', 'amount' => '₱ 2,850.00', 'status' => 'completed'],
-            ['ref' => 'TX-TCC-040', 'time' => '11:15 AM', 'cashier' => 'Ana Reyes', 'services' => 'Gel Polish', 'amount' => '₱ 450.00', 'status' => 'voided'],
-            ['ref' => 'TX-TCC-039', 'time' => '10:34 AM', 'cashier' => 'Ana Reyes', 'services' => 'Haircut (Women)', 'amount' => '₱ 350.00', 'status' => 'completed'],
-            ['ref' => 'TX-TCC-038', 'time' => '09:50 AM', 'cashier' => 'Ana Reyes', 'services' => 'Hair Color (Full)', 'amount' => '₱ 1,800.00', 'status' => 'completed'],
-            ['ref' => 'TX-TCC-037', 'time' => '09:18 AM', 'cashier' => 'Ana Reyes', 'services' => 'Foot Spa, Pedicure', 'amount' => '₱ 800.00', 'status' => 'completed'],
-        ];
-
-        $topTechnicians = [
-            ['name' => 'Maria Santos', 'rate' => '15%', 'items' => 24, 'unpaid' => '₱ 2,280.00'],
-            ['name' => 'Jun Reyes', 'rate' => '12%', 'items' => 19, 'unpaid' => '₱ 1,420.00'],
-            ['name' => 'Ana Dela Cruz', 'rate' => '10%', 'items' => 16, 'unpaid' => '₱ 720.00'],
-            ['name' => 'Liza Mendoza', 'rate' => '10%', 'items' => 12, 'unpaid' => '₱ 420.00'],
-        ];
-
-        $chartConfig = [
-            'days7' => [
-                'labels' => ['Nov 20', 'Nov 21', 'Nov 22', 'Nov 23', 'Nov 24', 'Nov 25', 'Nov 26'],
-                'revenue' => [12800, 15200, 11400, 16900, 14300, 17100, 13500],
-            ],
-            'days14' => [
-                'labels' => ['Nov 13', 'Nov 15', 'Nov 17', 'Nov 19', 'Nov 21', 'Nov 23', 'Nov 26'],
-                'revenue' => [11900, 13400, 14100, 12600, 15200, 16900, 13500],
-            ],
-            'categories' => [
-                'labels' => ['Hair Color (Full)', 'Rebond', 'Gel Polish', 'Foot Spa', 'Haircut'],
-                'values' => [37800, 32500, 22950, 16500, 11700],
-            ],
-        ];
+        $kpis = $dashboard['kpis'];
+        $lowStockItems = $dashboard['lowStockItems'];
+        $recentTransactions = $dashboard['recentTransactions'];
+        $topTechnicians = $dashboard['topTechnicians'];
+        $chartConfig = $dashboard['chartConfig'];
     @endphp
 
     <div class="space-y-8">
         {{-- Group 1: Branch Snapshot --}}
         <section class="space-y-4">
-            <x-ui.section-heading eyebrow="Branch Pulse" title="Tagum City Center">
+            <x-ui.section-heading eyebrow="Branch Pulse" :title="$branchName">
                 <x-slot:actions>
                     <a href="{{ route('manager.inventory.index') }}" class="sig-btn-ghost inline-flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-medium">
                         <x-ui.icon name="inventory" class="h-4 w-4 text-gold-accent" />
@@ -118,7 +80,7 @@
                         </div>
 
                         <div class="space-y-2 border-t border-theme pt-3">
-                            @foreach ($topTechnicians as $tech)
+                            @forelse ($topTechnicians as $tech)
                                 <div class="flex items-center justify-between text-xs">
                                     <span class="font-medium text-theme-primary">{{ $tech['name'] }}</span>
                                     <div class="flex items-center gap-3 tabular-nums">
@@ -126,7 +88,9 @@
                                         <span class="font-semibold text-gold-accent">{{ $tech['unpaid'] }}</span>
                                     </div>
                                 </div>
-                            @endforeach
+                            @empty
+                                <p class="text-xs text-theme-muted">No active technicians assigned yet.</p>
+                            @endforelse
                         </div>
                     </div>
                 </x-ui.card>
@@ -177,7 +141,7 @@
                                 </tr>
                             </thead>
                             <tbody class="divide-y divide-theme">
-                                @foreach ($recentTransactions as $tx)
+                                @forelse ($recentTransactions as $tx)
                                     <tr class="hover:bg-theme-elevated/45 transition">
                                         <td class="py-3 pr-3 font-mono text-xs text-theme-muted whitespace-nowrap">{{ $tx['ref'] }}</td>
                                         <td class="py-3 pr-3 text-xs text-theme-muted tabular-nums whitespace-nowrap">{{ $tx['time'] }}</td>
@@ -187,7 +151,11 @@
                                             <x-ui.status-badge :status="$tx['status']" />
                                         </td>
                                     </tr>
-                                @endforeach
+                                @empty
+                                    <tr>
+                                        <td colspan="5" class="py-6 text-center text-xs text-theme-muted">No branch sales recorded yet.</td>
+                                    </tr>
+                                @endforelse
                             </tbody>
                         </table>
                     </div>
