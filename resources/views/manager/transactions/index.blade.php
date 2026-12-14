@@ -1,106 +1,14 @@
-<x-layouts.app title="Transactions" portal="manager" branchLabel="Tagum City Center · TCC">
-    @php
-        $initialTransactions = [
-            [
-                'id' => 41,
-                'ref' => 'TX-TCC-041',
-                'timestamp' => '2026-11-26 11:42',
-                'date' => '2026-11-26',
-                'cashier' => 'Ana Reyes',
-                'discount_label' => null,
-                'subtotal' => '2850.00',
-                'discount' => '0.00',
-                'total' => '2850.00',
-                'cash_tendered' => '3000.00',
-                'status' => 'completed',
-                'void_reason' => null,
-                'items' => [
-                    ['service' => 'Rebond', 'technician' => 'Maria Santos', 'qty' => 1, 'unit_price' => '2500.00', 'line_total' => '2500.00', 'commission' => '375.00'],
-                    ['service' => 'Haircut (Women)', 'technician' => 'Jun Reyes', 'qty' => 1, 'unit_price' => '350.00', 'line_total' => '350.00', 'commission' => '42.00'],
-                ],
-            ],
-            [
-                'id' => 40,
-                'ref' => 'TX-TCC-040',
-                'timestamp' => '2026-11-26 11:15',
-                'date' => '2026-11-26',
-                'cashier' => 'Ana Reyes',
-                'discount_label' => null,
-                'subtotal' => '450.00',
-                'discount' => '0.00',
-                'total' => '450.00',
-                'cash_tendered' => '500.00',
-                'status' => 'voided',
-                'void_reason' => 'Duplicate entry',
-                'items' => [
-                    ['service' => 'Gel Polish', 'technician' => 'Ana Dela Cruz', 'qty' => 1, 'unit_price' => '450.00', 'line_total' => '450.00', 'commission' => '45.00'],
-                ],
-            ],
-            [
-                'id' => 39,
-                'ref' => 'TX-TCC-039',
-                'timestamp' => '2026-11-26 10:34',
-                'date' => '2026-11-26',
-                'cashier' => 'Ana Reyes',
-                'discount_label' => 'Senior citizen 20%',
-                'subtotal' => '350.00',
-                'discount' => '70.00',
-                'total' => '280.00',
-                'cash_tendered' => '300.00',
-                'status' => 'completed',
-                'void_reason' => null,
-                'items' => [
-                    ['service' => 'Haircut (Women)', 'technician' => 'Jun Reyes', 'qty' => 1, 'unit_price' => '350.00', 'line_total' => '350.00', 'commission' => '33.60'],
-                ],
-            ],
-            [
-                'id' => 38,
-                'ref' => 'TX-TCC-038',
-                'timestamp' => '2026-11-26 09:50',
-                'date' => '2026-11-26',
-                'cashier' => 'Ana Reyes',
-                'discount_label' => 'Promo 100 off',
-                'subtotal' => '1800.00',
-                'discount' => '100.00',
-                'total' => '1700.00',
-                'cash_tendered' => '2000.00',
-                'status' => 'completed',
-                'void_reason' => null,
-                'items' => [
-                    ['service' => 'Hair Color (Full)', 'technician' => 'Maria Santos', 'qty' => 1, 'unit_price' => '1800.00', 'line_total' => '1800.00', 'commission' => '255.00'],
-                ],
-            ],
-            [
-                'id' => 37,
-                'ref' => 'TX-TCC-037',
-                'timestamp' => '2026-11-25 17:18',
-                'date' => '2026-11-25',
-                'cashier' => 'Ana Reyes',
-                'discount_label' => null,
-                'subtotal' => '800.00',
-                'discount' => '0.00',
-                'total' => '800.00',
-                'cash_tendered' => '1000.00',
-                'status' => 'completed',
-                'void_reason' => null,
-                'items' => [
-                    ['service' => 'Foot Spa', 'technician' => 'Liza Mendoza', 'qty' => 1, 'unit_price' => '500.00', 'line_total' => '500.00', 'commission' => '50.00'],
-                    ['service' => 'Pedicure', 'technician' => 'Ana Dela Cruz', 'qty' => 1, 'unit_price' => '300.00', 'line_total' => '300.00', 'commission' => '30.00'],
-                ],
-            ],
-        ];
-    @endphp
-
+<x-layouts.app title="Transactions" portal="manager" :branchLabel="$branchLabel">
     <div
         x-data="{
             transactions: @js($initialTransactions),
             search: '',
             statusFilter: 'all',
             dateFilter: '',
-            notice: null,
             selectedTx: null,
             voidTarget: null,
             voidReason: '',
+            voidUrlTemplate: @js(route('manager.transactions.void', ['transaction' => '__ID__'])),
             get filtered() {
                 const q = this.search.trim().toLowerCase();
                 return this.transactions.filter((tx) => {
@@ -123,21 +31,18 @@
                 this.voidReason = '';
                 $dispatch('open-modal', 'tx-void');
             },
-            confirmVoid() {
-                if (!this.voidTarget || !this.voidReason.trim()) {
-                    return;
-                }
-                this.voidTarget.status = 'voided';
-                this.voidTarget.void_reason = this.voidReason.trim();
-                this.notice = `${this.voidTarget.ref} marked as voided.`;
-                $dispatch('close-modal', 'tx-void');
-            },
         }"
         class="space-y-6"
     >
         <x-ui.section-heading eyebrow="Branch Pulse" title="Branch Transactions" />
 
         <x-ui.notice />
+
+        @if ($errors->any())
+            <div class="rounded-xl border border-rose-500/35 bg-rose-500/10 px-4 py-3 text-xs text-rose-700 dark:text-rose-300">
+                {{ $errors->first() }}
+            </div>
+        @endif
 
         <x-ui.card>
             <div class="mb-5 flex flex-wrap items-center justify-between gap-3">
@@ -276,18 +181,25 @@
         </x-ui.modal>
 
         <x-ui.modal name="tx-void" title="Void Transaction" maxWidth="max-w-md">
-            <form x-on:submit.prevent="confirmVoid()" class="space-y-4">
+            <form method="POST" :action="voidUrlTemplate.replace('__ID__', voidTarget?.id ?? '')" class="space-y-4">
+                @csrf
+                @method('PATCH')
+
                 <div class="sig-elevated rounded-xl px-4 py-3 text-xs space-y-1">
                     <p class="font-mono font-semibold text-theme-primary" x-text="voidTarget?.ref"></p>
                     <p class="text-theme-muted" x-text="'Amount: ' + formatPeso(voidTarget?.total) + ' · Reverses stock & commissions.'"></p>
                 </div>
 
                 <div>
-                    <label class="mb-1.5 block text-xs font-medium text-theme-secondary">Void Reason</label>
+                    <label for="void_reason" class="mb-1.5 block text-xs font-medium text-theme-secondary">Void Reason</label>
                     <textarea
+                        id="void_reason"
+                        name="void_reason"
                         rows="3"
                         x-model="voidReason"
                         required
+                        minlength="3"
+                        maxlength="500"
                         placeholder="Duplicate entry, wrong service selected…"
                         class="sig-input w-full rounded-xl px-3.5 py-2.5 text-sm"
                     ></textarea>

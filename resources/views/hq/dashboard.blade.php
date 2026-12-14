@@ -44,7 +44,7 @@
                         <div class="min-w-0 space-y-1">
                             <div class="flex flex-wrap items-center gap-2">
                                 <span class="text-[11px] font-semibold uppercase tracking-[0.16em] text-theme-muted">
-                                    Top Branch · Last 7 Days ({{ $topBranchSummary['window_label'] }})
+                                    Top Branch · Last 30 Days ({{ $topBranchSummary['window_label'] }})
                                 </span>
                                 <span class="rounded-md bg-gold-soft px-2 py-0.5 font-mono text-[11px] font-semibold text-gold-accent">
                                     {{ $topBranch['code'] }}
