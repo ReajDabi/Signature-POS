@@ -4,7 +4,7 @@
             products: @js($initialProducts),
             search: '',
             stockFilter: 'all',
-            notice: null,
+            notice: @js(session('status')),
             editingId: null,
             form: { name: '', unit: 'bottle', is_active: true },
             get filtered() {
@@ -27,34 +27,6 @@
                 this.form = { name: prod.name, unit: prod.unit, is_active: prod.is_active };
                 $dispatch('open-modal', 'product-editor');
             },
-            saveProduct() {
-                if (!this.form.name.trim()) {
-                    return;
-                }
-                if (this.editingId) {
-                    const prod = this.products.find((p) => p.id === this.editingId);
-                    if (prod) {
-                        prod.name = this.form.name.trim();
-                        prod.unit = this.form.unit;
-                        prod.is_active = this.form.is_active;
-                    }
-                    this.notice = `${this.form.name.trim()} updated.`;
-                } else {
-                    this.products.push({
-                        id: Date.now(),
-                        name: this.form.name.trim(),
-                        unit: this.form.unit,
-                        used_in: 0,
-                        source_branch_code: null,
-                        lowest_status: 'ok',
-                        lowest_branch: 'All',
-                        total_qty: '0.00',
-                        is_active: this.form.is_active,
-                    });
-                    this.notice = `${this.form.name.trim()} added.`;
-                }
-                $dispatch('close-modal', 'product-editor');
-            },
         }"
         class="space-y-6"
     >
@@ -72,6 +44,16 @@
         </x-ui.section-heading>
 
         <x-ui.notice />
+
+        @if ($errors->any())
+            <div class="rounded-xl border border-rose-500/40 bg-rose-500/10 px-4 py-3 text-xs text-rose-700 dark:text-rose-300">
+                <ul class="list-disc pl-4 space-y-1">
+                    @foreach ($errors->all() as $error)
+                        <li>{{ $error }}</li>
+                    @endforeach
+                </ul>
+            </div>
+        @endif
 
         <x-ui.card>
             <div class="mb-5 flex flex-wrap items-center justify-between gap-3">
@@ -166,16 +148,20 @@
                                 </td>
                                 <td class="py-3.5 text-right">
                                     <div class="inline-flex items-center gap-3">
-                                        <button
-                                            type="button"
-                                            x-on:click="prod.is_active = !prod.is_active"
-                                            class="relative inline-flex h-5 w-9 shrink-0 cursor-pointer items-center rounded-full border-2 border-transparent transition-colors"
-                                            :class="prod.is_active ? 'bg-emerald-500' : 'bg-theme-elevated'"
-                                            role="switch"
-                                            :aria-checked="prod.is_active.toString()"
-                                        >
-                                            <span class="pointer-events-none inline-block h-4 w-4 rounded-full bg-white shadow transition-transform" :class="prod.is_active ? 'translate-x-4' : 'translate-x-0'"></span>
-                                        </button>
+                                        <form method="POST" :action="'/hq/products/' + prod.id + '/toggle'" class="inline-flex items-center">
+                                            @csrf
+                                            @method('PATCH')
+                                            <button
+                                                type="submit"
+                                                class="relative inline-flex h-5 w-9 shrink-0 cursor-pointer items-center rounded-full border-2 border-transparent transition-colors"
+                                                :class="prod.is_active ? 'bg-emerald-500' : 'bg-theme-elevated'"
+                                                role="switch"
+                                                :aria-checked="prod.is_active.toString()"
+                                                :aria-label="'Toggle ' + prod.name + ' status'"
+                                            >
+                                                <span class="pointer-events-none inline-block h-4 w-4 rounded-full bg-white shadow transition-transform" :class="prod.is_active ? 'translate-x-4' : 'translate-x-0'"></span>
+                                            </button>
+                                        </form>
                                         <button
                                             type="button"
                                             x-on:click="openEdit(prod)"
@@ -198,14 +184,24 @@
         </x-ui.card>
 
         <x-ui.modal name="product-editor" title="Product Details">
-            <form x-on:submit.prevent="saveProduct()" class="space-y-4">
+            <form
+                method="POST"
+                :action="editingId ? '/hq/products/' + editingId : '{{ route('hq.products.store') }}'"
+                class="space-y-4"
+            >
+                @csrf
+                <template x-if="editingId">
+                    <input type="hidden" name="_method" value="PUT">
+                </template>
+                <input type="hidden" name="is_active" :value="form.is_active ? 1 : 0">
+
                 <div>
                     <label class="mb-1.5 block text-xs font-medium text-theme-secondary">Product Name</label>
-                    <input type="text" x-model="form.name" required class="sig-input w-full rounded-xl px-3.5 py-2.5 text-sm" placeholder="Hair Color Tube">
+                    <input type="text" name="name" x-model="form.name" required class="sig-input w-full rounded-xl px-3.5 py-2.5 text-sm" placeholder="Hair Color Tube">
                 </div>
                 <div>
                     <label class="mb-1.5 block text-xs font-medium text-theme-secondary">Unit</label>
-                    <select x-model="form.unit" class="sig-input w-full rounded-xl px-3.5 py-2.5 text-sm">
+                    <select name="unit" x-model="form.unit" class="sig-input w-full rounded-xl px-3.5 py-2.5 text-sm">
                         <option value="bottle">bottle</option>
                         <option value="tube">tube</option>
                         <option value="jar">jar</option>
