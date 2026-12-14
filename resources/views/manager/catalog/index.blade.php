@@ -1,37 +1,16 @@
-<x-layouts.app title="Services & Discounts" portal="manager" branchLabel="Tagum City Center · TCC">
-    @php
-        $initialDiscounts = [
-            ['id' => 1, 'label' => 'Senior citizen 20%', 'kind' => 'discount', 'type' => 'percent', 'value' => '20.00', 'scope' => 'global', 'schedule' => 'Always valid', 'is_active' => true],
-            ['id' => 2, 'label' => 'PWD 20%', 'kind' => 'discount', 'type' => 'percent', 'value' => '20.00', 'scope' => 'global', 'schedule' => 'Always valid', 'is_active' => true],
-            ['id' => 3, 'label' => 'Holiday Glam 15% Off', 'kind' => 'promo', 'type' => 'percent', 'value' => '15.00', 'scope' => 'global', 'schedule' => '2026-11-25 → 2026-12-31', 'is_active' => true],
-            ['id' => 4, 'label' => 'Payday ₱150 Off', 'kind' => 'promo', 'type' => 'flat', 'value' => '150.00', 'scope' => 'global', 'schedule' => '2026-11-28 → 2026-11-30', 'is_active' => true],
-            ['id' => 5, 'label' => 'Promo 100 off', 'kind' => 'promo', 'type' => 'flat', 'value' => '100.00', 'scope' => 'branch', 'schedule' => 'Always valid', 'is_active' => true],
-        ];
-
-        $initialServices = [
-            ['id' => 1, 'name' => 'Haircut (Women)', 'category' => 'Hair', 'price' => '350.00', 'duration_min' => 45, 'scope' => 'global', 'is_active' => true],
-            ['id' => 2, 'name' => 'Haircut (Men)', 'category' => 'Hair', 'price' => '200.00', 'duration_min' => 30, 'scope' => 'global', 'is_active' => true],
-            ['id' => 3, 'name' => 'Hair Color (Full)', 'category' => 'Hair', 'price' => '1800.00', 'duration_min' => 120, 'scope' => 'global', 'is_active' => true],
-            ['id' => 4, 'name' => 'Rebond', 'category' => 'Hair', 'price' => '2500.00', 'duration_min' => 180, 'scope' => 'global', 'is_active' => true],
-            ['id' => 5, 'name' => 'Manicure', 'category' => 'Nail', 'price' => '250.00', 'duration_min' => 45, 'scope' => 'global', 'is_active' => true],
-            ['id' => 6, 'name' => 'Pedicure', 'category' => 'Nail', 'price' => '300.00', 'duration_min' => 60, 'scope' => 'global', 'is_active' => true],
-            ['id' => 7, 'name' => 'Gel Polish', 'category' => 'Nail', 'price' => '450.00', 'duration_min' => 60, 'scope' => 'global', 'is_active' => true],
-            ['id' => 8, 'name' => 'Foot Spa', 'category' => 'Nail', 'price' => '500.00', 'duration_min' => 60, 'scope' => 'global', 'is_active' => true],
-            ['id' => 9, 'name' => 'Bridal Makeup Trial', 'category' => 'Hair', 'price' => '1500.00', 'duration_min' => 90, 'scope' => 'branch', 'is_active' => true],
-        ];
-    @endphp
-
+<x-layouts.app title="Services & Discounts" portal="manager" :branchLabel="$branchLabel">
     <div
         x-data="{
             discounts: @js($initialDiscounts),
             services: @js($initialServices),
+            branchCode: @js($branchCode),
             discountScope: 'all',
             scopeFilter: 'all',
             search: '',
-            notice: null,
+            notice: @js(session('status')),
             editingDiscountId: null,
             editingServiceId: null,
-            discountForm: { label: '', kind: 'promo', type: 'percent', value: '10.00', is_active: true },
+            discountForm: { label: '', kind: 'promo', type: 'percent', value: '10.00', starts_at: '', ends_at: '', is_active: true },
             serviceForm: { name: '', category: 'Hair', price: '500.00', duration_min: 45, is_active: true },
             formatPeso(val) {
                 return '₱ ' + Number(val || 0).toLocaleString('en-PH', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -49,26 +28,22 @@
             },
             openDiscountCreate() {
                 this.editingDiscountId = null;
-                this.discountForm = { label: '', kind: 'promo', type: 'percent', value: '10.00', is_active: true };
+                this.discountForm = { label: '', kind: 'promo', type: 'percent', value: '10.00', starts_at: '', ends_at: '', is_active: true };
                 $dispatch('open-modal', 'discount-editor');
             },
             openDiscountEdit(d) {
                 if (d.scope !== 'branch') return;
                 this.editingDiscountId = d.id;
-                this.discountForm = { label: d.label, kind: d.kind, type: d.type, value: d.value, is_active: d.is_active };
+                this.discountForm = {
+                    label: d.label,
+                    kind: d.kind,
+                    type: d.type,
+                    value: d.value,
+                    starts_at: d.starts_at || '',
+                    ends_at: d.ends_at || '',
+                    is_active: d.is_active,
+                };
                 $dispatch('open-modal', 'discount-editor');
-            },
-            saveDiscount() {
-                if (!this.discountForm.label.trim()) return;
-                if (this.editingDiscountId) {
-                    const d = this.discounts.find((x) => x.id === this.editingDiscountId);
-                    if (d && d.scope === 'branch') Object.assign(d, { label: this.discountForm.label.trim(), kind: this.discountForm.kind, type: this.discountForm.type, value: Number(this.discountForm.value).toFixed(2), is_active: this.discountForm.is_active });
-                    this.notice = `${this.discountForm.label.trim()} updated.`;
-                } else {
-                    this.discounts.push({ id: Date.now(), label: this.discountForm.label.trim(), kind: this.discountForm.kind, type: this.discountForm.type, value: Number(this.discountForm.value).toFixed(2), scope: 'branch', schedule: 'Always valid', is_active: this.discountForm.is_active });
-                    this.notice = `${this.discountForm.label.trim()} added.`;
-                }
-                $dispatch('close-modal', 'discount-editor');
             },
             openServiceCreate() {
                 this.editingServiceId = null;
@@ -81,22 +56,20 @@
                 this.serviceForm = { name: s.name, category: s.category, price: s.price, duration_min: s.duration_min, is_active: s.is_active };
                 $dispatch('open-modal', 'branch-service-editor');
             },
-            saveService() {
-                if (!this.serviceForm.name.trim()) return;
-                if (this.editingServiceId) {
-                    const s = this.services.find((x) => x.id === this.editingServiceId);
-                    if (s) Object.assign(s, { name: this.serviceForm.name.trim(), category: this.serviceForm.category, price: Number(this.serviceForm.price).toFixed(2), duration_min: Number(this.serviceForm.duration_min), is_active: this.serviceForm.is_active });
-                    this.notice = `${this.serviceForm.name.trim()} updated.`;
-                } else {
-                    this.services.push({ id: Date.now(), name: this.serviceForm.name.trim(), category: this.serviceForm.category, price: Number(this.serviceForm.price).toFixed(2), duration_min: Number(this.serviceForm.duration_min), scope: 'branch', is_active: this.serviceForm.is_active });
-                    this.notice = `${this.serviceForm.name.trim()} added to branch menu.`;
-                }
-                $dispatch('close-modal', 'branch-service-editor');
-            },
         }"
         class="space-y-8"
     >
         <x-ui.notice />
+
+        @if ($errors->any())
+            <div class="rounded-xl border border-rose-500/40 bg-rose-500/10 px-4 py-3 text-xs text-rose-700 dark:text-rose-300">
+                <ul class="list-disc pl-4 space-y-1">
+                    @foreach ($errors->all() as $error)
+                        <li>{{ $error }}</li>
+                    @endforeach
+                </ul>
+            </div>
+        @endif
 
         {{-- Section 1: Discounts & Promos --}}
         <section class="space-y-4">
@@ -123,7 +96,7 @@
                                     <span
                                         class="inline-flex items-center rounded-md border px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider"
                                         :class="d.scope === 'global' ? 'border-gold-500/30 bg-gold-soft text-gold-accent' : 'border-theme-strong bg-theme-elevated text-theme-muted'"
-                                        x-text="d.scope === 'global' ? 'HQ Global' : 'TCC'"
+                                        x-text="d.scope === 'global' ? 'HQ Global' : branchCode"
                                     ></span>
                                     <span class="text-[11px] uppercase tracking-wider text-theme-muted" x-text="d.kind"></span>
                                 </div>
@@ -140,16 +113,20 @@
                         <div class="flex items-center justify-between border-t border-theme pt-3">
                             <template x-if="d.scope === 'branch'">
                                 <div class="flex w-full items-center justify-between">
-                                    <button
-                                        type="button"
-                                        x-on:click="d.is_active = !d.is_active"
-                                        class="relative inline-flex h-5 w-9 shrink-0 cursor-pointer items-center rounded-full border-2 border-transparent transition-colors"
-                                        :class="d.is_active ? 'bg-emerald-500' : 'bg-theme-elevated'"
-                                        role="switch"
-                                        :aria-checked="d.is_active.toString()"
-                                    >
-                                        <span class="pointer-events-none inline-block h-4 w-4 rounded-full bg-white shadow transition-transform" :class="d.is_active ? 'translate-x-4' : 'translate-x-0'"></span>
-                                    </button>
+                                    <form method="POST" :action="'/manager/catalog/discounts/' + d.id + '/toggle'" class="inline-flex items-center">
+                                        @csrf
+                                        @method('PATCH')
+                                        <button
+                                            type="submit"
+                                            class="relative inline-flex h-5 w-9 shrink-0 cursor-pointer items-center rounded-full border-2 border-transparent transition-colors"
+                                            :class="d.is_active ? 'bg-emerald-500' : 'bg-theme-elevated'"
+                                            role="switch"
+                                            :aria-checked="d.is_active.toString()"
+                                            :aria-label="'Toggle ' + d.label + ' status'"
+                                        >
+                                            <span class="pointer-events-none inline-block h-4 w-4 rounded-full bg-white shadow transition-transform" :class="d.is_active ? 'translate-x-4' : 'translate-x-0'"></span>
+                                        </button>
+                                    </form>
                                     <button type="button" x-on:click="openDiscountEdit(d)" class="text-xs font-medium text-gold-accent hover:underline cursor-pointer">
                                         Edit
                                     </button>
@@ -212,7 +189,7 @@
                                             <span
                                                 class="inline-flex items-center rounded-md border px-2 py-0.5 text-[11px] font-medium"
                                                 :class="svc.scope === 'global' ? 'border-gold-500/30 bg-gold-soft text-gold-accent' : 'border-theme-strong bg-theme-elevated text-theme-muted'"
-                                                x-text="svc.scope === 'global' ? 'HQ Global' : 'TCC'"
+                                                x-text="svc.scope === 'global' ? 'HQ Global' : branchCode"
                                             ></span>
                                         </div>
                                     </td>
@@ -237,29 +214,49 @@
         </section>
 
         <x-ui.modal name="discount-editor" title="Branch Discount or Promo" maxWidth="max-w-md">
-            <form x-on:submit.prevent="saveDiscount()" class="space-y-4">
+            <form
+                method="POST"
+                :action="editingDiscountId ? '/manager/catalog/discounts/' + editingDiscountId : '{{ route('manager.catalog.discounts.store') }}'"
+                class="space-y-4"
+            >
+                @csrf
+                <template x-if="editingDiscountId">
+                    <input type="hidden" name="_method" value="PUT">
+                </template>
+                <input type="hidden" name="is_active" :value="discountForm.is_active ? 1 : 0">
+
                 <div>
                     <label class="mb-1.5 block text-xs font-medium text-theme-secondary">Label</label>
-                    <input type="text" x-model="discountForm.label" required placeholder="Promo 100 off" class="sig-input w-full rounded-xl px-3.5 py-2.5 text-sm">
+                    <input type="text" name="label" x-model="discountForm.label" required placeholder="Promo 100 off" class="sig-input w-full rounded-xl px-3.5 py-2.5 text-sm">
                 </div>
                 <div class="grid grid-cols-3 gap-3">
                     <div>
                         <label class="mb-1.5 block text-xs font-medium text-theme-secondary">Kind</label>
-                        <select x-model="discountForm.kind" class="sig-input w-full rounded-xl px-3 py-2.5 text-sm">
+                        <select name="kind" x-model="discountForm.kind" class="sig-input w-full rounded-xl px-3 py-2.5 text-sm">
                             <option value="discount">Discount</option>
                             <option value="promo">Promo</option>
                         </select>
                     </div>
                     <div>
                         <label class="mb-1.5 block text-xs font-medium text-theme-secondary">Type</label>
-                        <select x-model="discountForm.type" class="sig-input w-full rounded-xl px-3 py-2.5 text-sm">
+                        <select name="type" x-model="discountForm.type" class="sig-input w-full rounded-xl px-3 py-2.5 text-sm">
                             <option value="percent">Percent (%)</option>
                             <option value="flat">Flat (₱)</option>
                         </select>
                     </div>
                     <div>
                         <label class="mb-1.5 block text-xs font-medium text-theme-secondary">Value</label>
-                        <input type="number" step="0.01" min="0" x-model="discountForm.value" required class="sig-input w-full rounded-xl px-3.5 py-2.5 text-sm tabular-nums">
+                        <input type="number" name="value" step="0.01" min="0.01" :max="discountForm.type === 'percent' ? 100 : null" x-model="discountForm.value" required class="sig-input w-full rounded-xl px-3 py-2.5 text-sm tabular-nums">
+                    </div>
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="mb-1.5 block text-xs font-medium text-theme-secondary">Starts On</label>
+                        <input type="date" name="starts_at" x-model="discountForm.starts_at" class="sig-input w-full rounded-xl px-3 py-2.5 text-sm tabular-nums">
+                    </div>
+                    <div>
+                        <label class="mb-1.5 block text-xs font-medium text-theme-secondary">Ends On</label>
+                        <input type="date" name="ends_at" x-model="discountForm.ends_at" class="sig-input w-full rounded-xl px-3 py-2.5 text-sm tabular-nums">
                     </div>
                 </div>
                 <label class="inline-flex items-center gap-2.5 text-xs text-theme-secondary cursor-pointer select-none">
@@ -274,27 +271,38 @@
         </x-ui.modal>
 
         <x-ui.modal name="branch-service-editor" title="Branch Service" maxWidth="max-w-md">
-            <form x-on:submit.prevent="saveService()" class="space-y-4">
+            <form
+                method="POST"
+                :action="editingServiceId ? '/manager/catalog/services/' + editingServiceId : '{{ route('manager.catalog.services.store') }}'"
+                class="space-y-4"
+            >
+                @csrf
+                <template x-if="editingServiceId">
+                    <input type="hidden" name="_method" value="PUT">
+                </template>
+                <input type="hidden" name="is_active" :value="serviceForm.is_active ? 1 : 0">
+
                 <div>
                     <label class="mb-1.5 block text-xs font-medium text-theme-secondary">Service Name</label>
-                    <input type="text" x-model="serviceForm.name" required placeholder="Express Blowout" class="sig-input w-full rounded-xl px-3.5 py-2.5 text-sm">
+                    <input type="text" name="name" x-model="serviceForm.name" required placeholder="Express Blowout" class="sig-input w-full rounded-xl px-3.5 py-2.5 text-sm">
                 </div>
                 <div class="grid grid-cols-3 gap-3">
                     <div>
                         <label class="mb-1.5 block text-xs font-medium text-theme-secondary">Category</label>
-                        <select x-model="serviceForm.category" class="sig-input w-full rounded-xl px-3 py-2.5 text-sm">
+                        <select name="category" x-model="serviceForm.category" class="sig-input w-full rounded-xl px-3 py-2.5 text-sm">
                             <option value="Hair">Hair</option>
                             <option value="Nail">Nail</option>
                             <option value="Facial">Facial</option>
+                            <option value="Waxing">Waxing</option>
                         </select>
                     </div>
                     <div>
                         <label class="mb-1.5 block text-xs font-medium text-theme-secondary">Price (₱)</label>
-                        <input type="number" step="0.01" min="0" x-model="serviceForm.price" required class="sig-input w-full rounded-xl px-3 py-2.5 text-sm tabular-nums">
+                        <input type="number" name="price" step="0.01" min="0" x-model="serviceForm.price" required class="sig-input w-full rounded-xl px-3 py-2.5 text-sm tabular-nums">
                     </div>
                     <div>
                         <label class="mb-1.5 block text-xs font-medium text-theme-secondary">Minutes</label>
-                        <input type="number" min="5" step="5" x-model="serviceForm.duration_min" required class="sig-input w-full rounded-xl px-3 py-2.5 text-sm tabular-nums">
+                        <input type="number" name="duration_min" min="1" step="1" x-model="serviceForm.duration_min" required class="sig-input w-full rounded-xl px-3 py-2.5 text-sm tabular-nums">
                     </div>
                 </div>
                 <label class="inline-flex items-center gap-2.5 text-xs text-theme-secondary cursor-pointer select-none">

@@ -1,23 +1,4 @@
-<x-layouts.app title="Technicians & Commissions" portal="manager" branchLabel="Tagum City Center · TCC">
-    @php
-        $initialTechs = [
-            ['id' => 1, 'name' => 'Maria Santos', 'commission_rate' => '15.00', 'completed_items' => 24, 'is_active' => true],
-            ['id' => 2, 'name' => 'Jun Reyes', 'commission_rate' => '12.00', 'completed_items' => 19, 'is_active' => true],
-            ['id' => 3, 'name' => 'Ana Dela Cruz', 'commission_rate' => '10.00', 'completed_items' => 16, 'is_active' => true],
-            ['id' => 4, 'name' => 'Liza Mendoza', 'commission_rate' => '10.00', 'completed_items' => 12, 'is_active' => true],
-            ['id' => 5, 'name' => 'Grace Navarro', 'commission_rate' => '10.00', 'completed_items' => 4, 'is_active' => false],
-        ];
-
-        $initialCommissions = [
-            ['id' => 224, 'tx_ref' => 'TX-TCC-041', 'service' => 'Rebond', 'technician' => 'Maria Santos', 'rate' => '15.00', 'amount' => '375.00', 'is_paid' => false, 'paid_at' => null],
-            ['id' => 223, 'tx_ref' => 'TX-TCC-041', 'service' => 'Haircut (Women)', 'technician' => 'Jun Reyes', 'rate' => '12.00', 'amount' => '42.00', 'is_paid' => false, 'paid_at' => null],
-            ['id' => 222, 'tx_ref' => 'TX-TCC-039', 'service' => 'Haircut (Women)', 'technician' => 'Jun Reyes', 'rate' => '12.00', 'amount' => '33.60', 'is_paid' => false, 'paid_at' => null],
-            ['id' => 221, 'tx_ref' => 'TX-TCC-038', 'service' => 'Hair Color (Full)', 'technician' => 'Maria Santos', 'rate' => '15.00', 'amount' => '255.00', 'is_paid' => false, 'paid_at' => null],
-            ['id' => 220, 'tx_ref' => 'TX-TCC-037', 'service' => 'Foot Spa', 'technician' => 'Liza Mendoza', 'rate' => '10.00', 'amount' => '50.00', 'is_paid' => false, 'paid_at' => null],
-            ['id' => 219, 'tx_ref' => 'TX-TCC-037', 'service' => 'Pedicure', 'technician' => 'Ana Dela Cruz', 'rate' => '10.00', 'amount' => '30.00', 'is_paid' => true, 'paid_at' => '2026-11-25 18:00'],
-        ];
-    @endphp
-
+<x-layouts.app title="Technicians & Commissions" portal="manager" :branchLabel="$branchLabel">
     <div
         x-data="{
             technicians: @js($initialTechs),
@@ -26,7 +7,7 @@
             techFilter: 'all',
             payoutFilter: 'unpaid',
             search: '',
-            notice: null,
+            notice: @js(session('status')),
             editingId: null,
             form: { name: '', commission_rate: '10.00', is_active: true },
             formatPeso(val) {
@@ -55,27 +36,12 @@
                     return matchTech && matchStatus && matchQ;
                 });
             },
+            get visibleUnpaidCommissions() {
+                return this.filteredCommissions.filter((c) => !c.is_paid);
+            },
             get filteredTechs() {
                 const q = this.search.trim().toLowerCase();
                 return this.technicians.filter((t) => !q || t.name.toLowerCase().includes(q));
-            },
-            markPaid(row) {
-                row.is_paid = true;
-                row.paid_at = 'Just now';
-                this.notice = `Marked ${this.formatPeso(row.amount)} paid to ${row.technician}.`;
-            },
-            markAllVisiblePaid() {
-                let count = 0;
-                this.filteredCommissions.forEach((row) => {
-                    if (!row.is_paid) {
-                        row.is_paid = true;
-                        row.paid_at = 'Just now';
-                        count++;
-                    }
-                });
-                if (count > 0) {
-                    this.notice = `Marked ${count} commission entries as paid.`;
-                }
             },
             openCreate() {
                 this.editingId = null;
@@ -86,30 +52,6 @@
                 this.editingId = tech.id;
                 this.form = { name: tech.name, commission_rate: tech.commission_rate, is_active: tech.is_active };
                 $dispatch('open-modal', 'tech-editor');
-            },
-            saveTech() {
-                if (!this.form.name.trim()) return;
-                if (this.editingId) {
-                    const t = this.technicians.find((x) => x.id === this.editingId);
-                    if (t) {
-                        Object.assign(t, {
-                            name: this.form.name.trim(),
-                            commission_rate: Number(this.form.commission_rate).toFixed(2),
-                            is_active: this.form.is_active,
-                        });
-                    }
-                    this.notice = `${this.form.name.trim()} updated.`;
-                } else {
-                    this.technicians.push({
-                        id: Date.now(),
-                        name: this.form.name.trim(),
-                        commission_rate: Number(this.form.commission_rate).toFixed(2),
-                        completed_items: 0,
-                        is_active: this.form.is_active,
-                    });
-                    this.notice = `${this.form.name.trim()} added to branch team.`;
-                }
-                $dispatch('close-modal', 'tech-editor');
             },
         }"
         class="space-y-6"
@@ -130,6 +72,16 @@
         </div>
 
         <x-ui.notice />
+
+        @if ($errors->any())
+            <div class="rounded-xl border border-rose-500/40 bg-rose-500/10 px-4 py-3 text-xs text-rose-700 dark:text-rose-300">
+                <ul class="list-disc pl-4 space-y-1">
+                    @foreach ($errors->all() as $error)
+                        <li>{{ $error }}</li>
+                    @endforeach
+                </ul>
+            </div>
+        @endif
 
         <x-ui.card>
             <div class="mb-5 flex flex-wrap items-center justify-between gap-3">
@@ -172,14 +124,23 @@
                     </select>
                 </div>
 
-                <button
-                    type="button"
-                    x-show="tab === 'commissions' && filteredCommissions.some((c) => !c.is_paid)"
-                    x-on:click="markAllVisiblePaid()"
-                    class="sig-btn-ghost rounded-xl px-3 py-1.5 text-xs font-medium text-gold-accent cursor-pointer"
+                <form
+                    method="POST"
+                    action="{{ route('manager.commissions.pay_bulk') }}"
+                    x-show="tab === 'commissions' && visibleUnpaidCommissions.length > 0"
+                    x-cloak
                 >
-                    Mark Visible Paid
-                </button>
+                    @csrf
+                    <template x-for="row in visibleUnpaidCommissions" :key="'bulk-' + row.id">
+                        <input type="hidden" name="commission_ids[]" :value="row.id">
+                    </template>
+                    <button
+                        type="submit"
+                        class="sig-btn-ghost rounded-xl px-3 py-1.5 text-xs font-medium text-gold-accent cursor-pointer"
+                    >
+                        Mark Visible Paid
+                    </button>
+                </form>
             </div>
 
             <div x-show="tab === 'commissions'" class="overflow-x-auto">
@@ -199,10 +160,10 @@
                         <template x-for="row in filteredCommissions" :key="row.id">
                             <tr class="hover:bg-theme-elevated/45 transition">
                                 <td class="py-3.5 pr-4 font-mono text-xs text-theme-muted whitespace-nowrap" x-text="row.tx_ref"></td>
-                                <td class="py-3.5 pr-4 font-medium text-theme-primary" x-text="row.service"></td>
-                                <td class="py-3.5 pr-4 text-theme-secondary" x-text="row.technician"></td>
+                                <td class="py-3.5 pr-4 text-theme-secondary" x-text="row.service"></td>
+                                <td class="py-3.5 pr-4 font-semibold text-theme-primary" x-text="row.technician"></td>
                                 <td class="py-3.5 pr-4 text-right font-mono text-xs tabular-nums text-theme-muted" x-text="row.rate + '%'"></td>
-                                <td class="py-3.5 pr-4 text-right font-semibold tabular-nums text-gold-accent" x-text="formatPeso(row.amount)"></td>
+                                <td class="py-3.5 pr-4 text-right tabular-nums text-gold-accent" x-text="formatPeso(row.amount)"></td>
                                 <td class="py-3.5 pl-4 pr-4">
                                     <span
                                         class="inline-flex items-center rounded-lg border px-2.5 py-0.5 text-xs font-medium"
@@ -213,14 +174,16 @@
                                     ></span>
                                 </td>
                                 <td class="py-3.5 text-right whitespace-nowrap">
-                                    <button
-                                        type="button"
-                                        x-show="!row.is_paid"
-                                        x-on:click="markPaid(row)"
-                                        class="text-xs font-medium text-gold-accent hover:underline cursor-pointer"
-                                    >
-                                        Mark Paid
-                                    </button>
+                                    <form method="POST" :action="'/manager/commissions/' + row.id + '/pay'" x-show="!row.is_paid" class="inline">
+                                        @csrf
+                                        @method('PATCH')
+                                        <button
+                                            type="submit"
+                                            class="text-xs font-medium text-gold-accent hover:underline cursor-pointer"
+                                        >
+                                            Mark Paid
+                                        </button>
+                                    </form>
                                     <span x-show="row.is_paid" class="text-xs text-theme-muted tabular-nums" x-text="row.paid_at"></span>
                                 </td>
                             </tr>
@@ -247,10 +210,10 @@
                     <tbody class="divide-y divide-theme">
                         <template x-for="tech in filteredTechs" :key="tech.id">
                             <tr class="hover:bg-theme-elevated/45 transition">
-                                <td class="py-3.5 pr-4 font-medium text-theme-primary" x-text="tech.name"></td>
+                                <td class="py-3.5 pr-4 font-semibold text-theme-primary" x-text="tech.name"></td>
                                 <td class="py-3.5 pr-4 text-right font-mono text-xs tabular-nums text-theme-secondary" x-text="tech.commission_rate + '%'"></td>
                                 <td class="py-3.5 pr-4 text-right tabular-nums text-theme-muted" x-text="tech.completed_items"></td>
-                                <td class="py-3.5 pr-4 text-right font-semibold tabular-nums text-gold-accent" x-text="formatPeso(unpaidTotalFor(tech.name))"></td>
+                                <td class="py-3.5 pr-4 text-right tabular-nums text-gold-accent" x-text="formatPeso(unpaidTotalFor(tech.name))"></td>
                                 <td class="py-3.5 pl-4 pr-4">
                                     <span
                                         class="inline-flex items-center rounded-lg border px-2.5 py-0.5 text-xs font-medium"
@@ -262,35 +225,52 @@
                                 </td>
                                 <td class="py-3.5 text-right">
                                     <div class="inline-flex items-center gap-3">
-                                        <button
-                                            type="button"
-                                            x-on:click="tech.is_active = !tech.is_active"
-                                            class="relative inline-flex h-5 w-9 shrink-0 cursor-pointer items-center rounded-full border-2 border-transparent transition-colors"
-                                            :class="tech.is_active ? 'bg-emerald-500' : 'bg-theme-elevated'"
-                                            role="switch"
-                                            :aria-checked="tech.is_active.toString()"
-                                        >
-                                            <span class="pointer-events-none inline-block h-4 w-4 rounded-full bg-white shadow transition-transform" :class="tech.is_active ? 'translate-x-4' : 'translate-x-0'"></span>
-                                        </button>
+                                        <form method="POST" :action="'/manager/technicians/' + tech.id + '/toggle'" class="inline-flex items-center">
+                                            @csrf
+                                            @method('PATCH')
+                                            <button
+                                                type="submit"
+                                                class="relative inline-flex h-5 w-9 shrink-0 cursor-pointer items-center rounded-full border-2 border-transparent transition-colors"
+                                                :class="tech.is_active ? 'bg-emerald-500' : 'bg-theme-elevated'"
+                                                role="switch"
+                                                :aria-checked="tech.is_active.toString()"
+                                                :aria-label="'Toggle ' + tech.name + ' status'"
+                                            >
+                                                <span class="pointer-events-none inline-block h-4 w-4 rounded-full bg-white shadow transition-transform" :class="tech.is_active ? 'translate-x-4' : 'translate-x-0'"></span>
+                                            </button>
+                                        </form>
                                         <button type="button" x-on:click="openEdit(tech)" class="text-xs font-medium text-gold-accent hover:underline cursor-pointer">Edit</button>
                                     </div>
                                 </td>
                             </tr>
                         </template>
+                        <tr x-show="filteredTechs.length === 0" x-cloak>
+                            <td colspan="6" class="py-8 text-center text-xs text-theme-muted">No matching technicians.</td>
+                        </tr>
                     </tbody>
                 </table>
             </div>
         </x-ui.card>
 
         <x-ui.modal name="tech-editor" title="Technician Profile" maxWidth="max-w-md">
-            <form x-on:submit.prevent="saveTech()" class="space-y-4">
+            <form
+                method="POST"
+                :action="editingId ? '/manager/technicians/' + editingId : '{{ route('manager.technicians.store') }}'"
+                class="space-y-4"
+            >
+                @csrf
+                <template x-if="editingId">
+                    <input type="hidden" name="_method" value="PUT">
+                </template>
+                <input type="hidden" name="is_active" :value="form.is_active ? 1 : 0">
+
                 <div>
                     <label class="mb-1.5 block text-xs font-medium text-theme-secondary">Full Name</label>
-                    <input type="text" x-model="form.name" required placeholder="Maria Santos" class="sig-input w-full rounded-xl px-3.5 py-2.5 text-sm">
+                    <input type="text" name="name" x-model="form.name" required placeholder="Maria Santos" class="sig-input w-full rounded-xl px-3.5 py-2.5 text-sm">
                 </div>
                 <div>
                     <label class="mb-1.5 block text-xs font-medium text-theme-secondary">Flat Commission Rate (%)</label>
-                    <input type="number" step="0.50" min="0" max="100" x-model="form.commission_rate" required class="sig-input w-full rounded-xl px-3.5 py-2.5 text-sm tabular-nums">
+                    <input type="number" name="commission_rate" step="0.50" min="0" max="100" x-model="form.commission_rate" required class="sig-input w-full rounded-xl px-3.5 py-2.5 text-sm tabular-nums">
                 </div>
                 <label class="inline-flex items-center gap-2.5 text-xs text-theme-secondary cursor-pointer select-none">
                     <input type="checkbox" x-model="form.is_active" class="h-4 w-4 rounded border-theme accent-[#d9b77a]">

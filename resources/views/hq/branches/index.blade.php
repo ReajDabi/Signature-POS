@@ -1,42 +1,10 @@
 <x-layouts.app title="Branches" portal="hq">
-    @php
-        $initialBranches = [
-            [
-                'id' => 1,
-                'name' => 'Tagum City Center',
-                'code' => 'TCC',
-                'address' => 'National Highway, Tagum City',
-                'manager' => 'Ana Reyes',
-                'technicians' => 4,
-                'is_active' => true,
-            ],
-            [
-                'id' => 2,
-                'name' => 'Apokon',
-                'code' => 'APK',
-                'address' => 'Apokon Road, Tagum City',
-                'manager' => 'Belen Cruz',
-                'technicians' => 4,
-                'is_active' => true,
-            ],
-            [
-                'id' => 3,
-                'name' => 'Visayan Village',
-                'code' => 'VSV',
-                'address' => 'Visayan Village, Tagum City',
-                'manager' => 'Carmen Diaz',
-                'technicians' => 4,
-                'is_active' => true,
-            ],
-        ];
-    @endphp
-
     <div
         x-data="{
             branches: @js($initialBranches),
             search: '',
             statusFilter: 'all',
-            notice: null,
+            notice: @js(session('status')),
             editingId: null,
             form: { name: '', code: '', address: '', is_active: true },
             get filtered() {
@@ -57,38 +25,6 @@
                 this.form = { name: branch.name, code: branch.code, address: branch.address, is_active: branch.is_active };
                 $dispatch('open-modal', 'branch-editor');
             },
-            toggleStatus(branch) {
-                branch.is_active = !branch.is_active;
-                this.notice = `${branch.name} (${branch.code}) ${branch.is_active ? 'activated' : 'deactivated'}.`;
-            },
-            saveBranch() {
-                if (!this.form.name.trim() || !this.form.code.trim()) {
-                    return;
-                }
-                const cleanCode = this.form.code.trim().toUpperCase();
-                if (this.editingId) {
-                    const target = this.branches.find((b) => b.id === this.editingId);
-                    if (target) {
-                        target.name = this.form.name.trim();
-                        target.code = cleanCode;
-                        target.address = this.form.address.trim();
-                        target.is_active = this.form.is_active;
-                    }
-                    this.notice = `${this.form.name.trim()} updated.`;
-                } else {
-                    this.branches.push({
-                        id: Date.now(),
-                        name: this.form.name.trim(),
-                        code: cleanCode,
-                        address: this.form.address.trim(),
-                        manager: 'Unassigned',
-                        technicians: 0,
-                        is_active: this.form.is_active,
-                    });
-                    this.notice = `${this.form.name.trim()} added.`;
-                }
-                $dispatch('close-modal', 'branch-editor');
-            },
         }"
         class="space-y-6"
     >
@@ -106,6 +42,16 @@
         </x-ui.section-heading>
 
         <x-ui.notice />
+
+        @if ($errors->any())
+            <div class="rounded-xl border border-rose-500/40 bg-rose-500/10 px-4 py-3 text-xs text-rose-700 dark:text-rose-300">
+                <ul class="list-disc pl-4 space-y-1">
+                    @foreach ($errors->all() as $error)
+                        <li>{{ $error }}</li>
+                    @endforeach
+                </ul>
+            </div>
+        @endif
 
         <x-ui.card>
             <div class="mb-5 flex flex-wrap items-center justify-between gap-3">
@@ -162,20 +108,24 @@
                                 </td>
                                 <td class="py-3.5 text-right">
                                     <div class="inline-flex items-center gap-3">
-                                        <button
-                                            type="button"
-                                            x-on:click="toggleStatus(branch)"
-                                            :title="branch.is_active ? 'Deactivate' : 'Activate'"
-                                            class="relative inline-flex h-5 w-9 shrink-0 cursor-pointer items-center rounded-full border-2 border-transparent transition-colors"
-                                            :class="branch.is_active ? 'bg-emerald-500' : 'bg-theme-elevated'"
-                                            role="switch"
-                                            :aria-checked="branch.is_active.toString()"
-                                        >
-                                            <span
-                                                class="pointer-events-none inline-block h-4 w-4 rounded-full bg-white shadow transition-transform"
-                                                :class="branch.is_active ? 'translate-x-4' : 'translate-x-0'"
-                                            ></span>
-                                        </button>
+                                        <form method="POST" :action="'/hq/branches/' + branch.id + '/toggle'" class="inline-flex items-center">
+                                            @csrf
+                                            @method('PATCH')
+                                            <button
+                                                type="submit"
+                                                :title="branch.is_active ? 'Deactivate' : 'Activate'"
+                                                class="relative inline-flex h-5 w-9 shrink-0 cursor-pointer items-center rounded-full border-2 border-transparent transition-colors"
+                                                :class="branch.is_active ? 'bg-emerald-500' : 'bg-theme-elevated'"
+                                                role="switch"
+                                                :aria-checked="branch.is_active.toString()"
+                                                :aria-label="'Toggle ' + branch.name + ' status'"
+                                            >
+                                                <span
+                                                    class="pointer-events-none inline-block h-4 w-4 rounded-full bg-white shadow transition-transform"
+                                                    :class="branch.is_active ? 'translate-x-4' : 'translate-x-0'"
+                                                ></span>
+                                            </button>
+                                        </form>
                                         <button
                                             type="button"
                                             x-on:click="openEdit(branch)"
@@ -198,20 +148,30 @@
         </x-ui.card>
 
         <x-ui.modal name="branch-editor" title="Branch Details" maxWidth="max-w-xl">
-            <form x-on:submit.prevent="saveBranch()" class="space-y-4">
+            <form
+                method="POST"
+                :action="editingId ? '/hq/branches/' + editingId : '{{ route('hq.branches.store') }}'"
+                class="space-y-4"
+            >
+                @csrf
+                <template x-if="editingId">
+                    <input type="hidden" name="_method" value="PUT">
+                </template>
+                <input type="hidden" name="is_active" :value="form.is_active ? 1 : 0">
+
                 <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
                     <div>
                         <label class="mb-1.5 block text-xs font-medium text-theme-secondary">Branch Name</label>
-                        <input type="text" x-model="form.name" required class="sig-input w-full rounded-xl px-3.5 py-2.5 text-sm" placeholder="Magugpo South">
+                        <input type="text" name="name" x-model="form.name" required class="sig-input w-full rounded-xl px-3.5 py-2.5 text-sm" placeholder="Magugpo South">
                     </div>
                     <div>
                         <label class="mb-1.5 block text-xs font-medium text-theme-secondary">Branch Code</label>
-                        <input type="text" x-model="form.code" required maxlength="12" class="sig-input w-full rounded-xl px-3.5 py-2.5 text-sm font-mono uppercase" placeholder="MGS">
+                        <input type="text" name="code" x-model="form.code" required maxlength="12" class="sig-input w-full rounded-xl px-3.5 py-2.5 text-sm font-mono uppercase" placeholder="MGS">
                     </div>
                 </div>
                 <div>
                     <label class="mb-1.5 block text-xs font-medium text-theme-secondary">Address</label>
-                    <input type="text" x-model="form.address" class="sig-input w-full rounded-xl px-3.5 py-2.5 text-sm" placeholder="Street, Barangay, Tagum City">
+                    <input type="text" name="address" x-model="form.address" class="sig-input w-full rounded-xl px-3.5 py-2.5 text-sm" placeholder="Street, Barangay, Tagum City">
                 </div>
                 <label class="inline-flex items-center gap-2.5 text-xs text-theme-secondary cursor-pointer select-none">
                     <input type="checkbox" x-model="form.is_active" class="h-4 w-4 rounded border-theme accent-[#d9b77a]">

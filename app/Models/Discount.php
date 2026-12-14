@@ -13,6 +13,7 @@ use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Attributes\Scope as ScopeAttribute;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Scope;
 
 /** branch_id null = global HQ discount/promo; otherwise scoped to a single branch. */
@@ -51,6 +52,11 @@ class Discount extends Model
     protected static function tenantScope(): Scope
     {
         return new BranchOrGlobalScope;
+    }
+
+    public function branch(): BelongsTo
+    {
+        return $this->belongsTo(Branch::class);
     }
 
     public function isGlobal(): bool

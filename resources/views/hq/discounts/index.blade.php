@@ -1,87 +1,11 @@
 <x-layouts.app title="Discounts & Promos" portal="hq">
-    @php
-        $initialDiscounts = [
-            [
-                'id' => 1,
-                'label' => 'Senior citizen 20%',
-                'kind' => 'discount',
-                'type' => 'percent',
-                'value' => '20.00',
-                'scope' => 'global',
-                'branch_code' => 'Global',
-                'starts_at' => '',
-                'ends_at' => '',
-                'is_active' => true,
-            ],
-            [
-                'id' => 2,
-                'label' => 'PWD 20%',
-                'kind' => 'discount',
-                'type' => 'percent',
-                'value' => '20.00',
-                'scope' => 'global',
-                'branch_code' => 'Global',
-                'starts_at' => '',
-                'ends_at' => '',
-                'is_active' => true,
-            ],
-            [
-                'id' => 3,
-                'label' => 'Holiday Glam 15% Off',
-                'kind' => 'promo',
-                'type' => 'percent',
-                'value' => '15.00',
-                'scope' => 'global',
-                'branch_code' => 'Global',
-                'starts_at' => '2026-11-25',
-                'ends_at' => '2026-12-31',
-                'is_active' => true,
-            ],
-            [
-                'id' => 4,
-                'label' => 'Payday ₱150 Off',
-                'kind' => 'promo',
-                'type' => 'flat',
-                'value' => '150.00',
-                'scope' => 'global',
-                'branch_code' => 'Global',
-                'starts_at' => '2026-11-28',
-                'ends_at' => '2026-11-30',
-                'is_active' => true,
-            ],
-            [
-                'id' => 5,
-                'label' => 'Promo 100 off',
-                'kind' => 'promo',
-                'type' => 'flat',
-                'value' => '100.00',
-                'scope' => 'branch',
-                'branch_code' => 'TCC',
-                'starts_at' => '',
-                'ends_at' => '',
-                'is_active' => true,
-            ],
-            [
-                'id' => 6,
-                'label' => 'Anniversary 25% Flash',
-                'kind' => 'promo',
-                'type' => 'percent',
-                'value' => '25.00',
-                'scope' => 'global',
-                'branch_code' => 'Global',
-                'starts_at' => '2026-10-01',
-                'ends_at' => '2026-10-05',
-                'is_active' => false,
-            ],
-        ];
-    @endphp
-
     <div
         x-data="{
             discounts: @js($initialDiscounts),
+            branchOptions: @js($branchOptions),
             tab: 'all',
             search: '',
-            notice: null,
+            notice: @js(session('status')),
             editingId: null,
             form: {
                 label: '',
@@ -89,7 +13,7 @@
                 type: 'percent',
                 value: '15.00',
                 scope: 'global',
-                branch_code: 'Global',
+                branch_id: @js($branchOptions[0]['id'] ?? ''),
                 starts_at: '',
                 ends_at: '',
                 is_active: true,
@@ -133,7 +57,7 @@
                     type: 'percent',
                     value: '15.00',
                     scope: 'global',
-                    branch_code: 'Global',
+                    branch_id: this.branchOptions[0]?.id ?? '',
                     starts_at: '',
                     ends_at: '',
                     is_active: true,
@@ -148,40 +72,12 @@
                     type: d.type,
                     value: d.value,
                     scope: d.scope,
-                    branch_code: d.branch_code,
+                    branch_id: d.branch_id ?? (this.branchOptions[0]?.id ?? ''),
                     starts_at: d.starts_at,
                     ends_at: d.ends_at,
                     is_active: d.is_active,
                 };
                 $dispatch('open-modal', 'hq-discount-editor');
-            },
-            saveDiscount() {
-                if (!this.form.label.trim()) return;
-                const branchCode = this.form.scope === 'global'
-                    ? 'Global'
-                    : (this.form.branch_code === 'Global' ? 'TCC' : this.form.branch_code);
-
-                const payload = {
-                    label: this.form.label.trim(),
-                    kind: this.form.kind,
-                    type: this.form.type,
-                    value: Number(this.form.value || 0).toFixed(2),
-                    scope: this.form.scope,
-                    branch_code: branchCode,
-                    starts_at: this.form.starts_at || '',
-                    ends_at: this.form.ends_at || '',
-                    is_active: this.form.is_active,
-                };
-
-                if (this.editingId) {
-                    const target = this.discounts.find((d) => d.id === this.editingId);
-                    if (target) Object.assign(target, payload);
-                    this.notice = `${payload.label} updated${payload.scope === 'global' ? ' across all branches' : ''}.`;
-                } else {
-                    this.discounts.unshift({ id: Date.now(), ...payload });
-                    this.notice = `${payload.label} published${payload.scope === 'global' ? ' to all branches' : ''}.`;
-                }
-                $dispatch('close-modal', 'hq-discount-editor');
             },
         }"
         class="space-y-6"
@@ -206,6 +102,16 @@
         </div>
 
         <x-ui.notice />
+
+        @if ($errors->any())
+            <div class="rounded-xl border border-rose-500/40 bg-rose-500/10 px-4 py-3 text-xs text-rose-700 dark:text-rose-300">
+                <ul class="list-disc pl-4 space-y-1">
+                    @foreach ($errors->all() as $error)
+                        <li>{{ $error }}</li>
+                    @endforeach
+                </ul>
+            </div>
+        @endif
 
         <x-ui.card>
             <div class="mb-5 flex flex-wrap items-center justify-between gap-3">
@@ -284,16 +190,20 @@
                                 </td>
                                 <td class="py-3.5 text-right whitespace-nowrap">
                                     <div class="inline-flex items-center gap-3">
-                                        <button
-                                            type="button"
-                                            x-on:click="d.is_active = !d.is_active; notice = `${d.label} ${d.is_active ? 'activated' : 'paused'}.`"
-                                            class="relative inline-flex h-5 w-9 shrink-0 cursor-pointer items-center rounded-full border-2 border-transparent transition-colors"
-                                            :class="d.is_active ? 'bg-emerald-500' : 'bg-theme-elevated'"
-                                            role="switch"
-                                            :aria-checked="d.is_active.toString()"
-                                        >
-                                            <span class="pointer-events-none inline-block h-4 w-4 rounded-full bg-white shadow transition-transform" :class="d.is_active ? 'translate-x-4' : 'translate-x-0'"></span>
-                                        </button>
+                                        <form method="POST" :action="'/hq/discounts/' + d.id + '/toggle'" class="inline-flex items-center">
+                                            @csrf
+                                            @method('PATCH')
+                                            <button
+                                                type="submit"
+                                                class="relative inline-flex h-5 w-9 shrink-0 cursor-pointer items-center rounded-full border-2 border-transparent transition-colors"
+                                                :class="d.is_active ? 'bg-emerald-500' : 'bg-theme-elevated'"
+                                                role="switch"
+                                                :aria-checked="d.is_active.toString()"
+                                                :aria-label="'Toggle ' + d.label + ' status'"
+                                            >
+                                                <span class="pointer-events-none inline-block h-4 w-4 rounded-full bg-white shadow transition-transform" :class="d.is_active ? 'translate-x-4' : 'translate-x-0'"></span>
+                                            </button>
+                                        </form>
                                         <button type="button" x-on:click="openEdit(d)" class="text-xs font-medium text-gold-accent hover:underline cursor-pointer">
                                             Edit
                                         </button>
@@ -310,16 +220,26 @@
         </x-ui.card>
 
         <x-ui.modal name="hq-discount-editor" title="Discount or Promo" maxWidth="max-w-lg">
-            <form x-on:submit.prevent="saveDiscount()" class="space-y-4">
+            <form
+                method="POST"
+                :action="editingId ? '/hq/discounts/' + editingId : '{{ route('hq.discounts.store') }}'"
+                class="space-y-4"
+            >
+                @csrf
+                <template x-if="editingId">
+                    <input type="hidden" name="_method" value="PUT">
+                </template>
+                <input type="hidden" name="is_active" :value="form.is_active ? 1 : 0">
+
                 <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
                     <div class="sm:col-span-2">
                         <label class="mb-1.5 block text-xs font-medium text-theme-secondary">Label</label>
-                        <input type="text" x-model="form.label" required placeholder="Holiday Glam 15% Off" class="sig-input w-full rounded-xl px-3.5 py-2.5 text-sm">
+                        <input type="text" name="label" x-model="form.label" required placeholder="Holiday Glam 15% Off" class="sig-input w-full rounded-xl px-3.5 py-2.5 text-sm">
                     </div>
 
                     <div>
                         <label class="mb-1.5 block text-xs font-medium text-theme-secondary">Kind</label>
-                        <select x-model="form.kind" class="sig-input w-full rounded-xl px-3.5 py-2.5 text-sm">
+                        <select name="kind" x-model="form.kind" class="sig-input w-full rounded-xl px-3.5 py-2.5 text-sm">
                             <option value="discount">Discount (Standing)</option>
                             <option value="promo">Promo (Campaign)</option>
                         </select>
@@ -327,7 +247,7 @@
 
                     <div>
                         <label class="mb-1.5 block text-xs font-medium text-theme-secondary">Benefit Type</label>
-                        <select x-model="form.type" class="sig-input w-full rounded-xl px-3.5 py-2.5 text-sm">
+                        <select name="type" x-model="form.type" class="sig-input w-full rounded-xl px-3.5 py-2.5 text-sm">
                             <option value="percent">Percent (%)</option>
                             <option value="flat">Flat Amount (₱)</option>
                         </select>
@@ -335,12 +255,12 @@
 
                     <div>
                         <label class="mb-1.5 block text-xs font-medium text-theme-secondary" x-text="form.type === 'percent' ? 'Percentage (%)' : 'Amount (₱)'"></label>
-                        <input type="number" step="0.01" min="0" :max="form.type === 'percent' ? 100 : null" x-model="form.value" required class="sig-input w-full rounded-xl px-3.5 py-2.5 text-sm tabular-nums">
+                        <input type="number" name="value" step="0.01" min="0.01" :max="form.type === 'percent' ? 100 : null" x-model="form.value" required class="sig-input w-full rounded-xl px-3.5 py-2.5 text-sm tabular-nums">
                     </div>
 
                     <div>
                         <label class="mb-1.5 block text-xs font-medium text-theme-secondary">Availability</label>
-                        <select x-model="form.scope" class="sig-input w-full rounded-xl px-3.5 py-2.5 text-sm">
+                        <select name="scope" x-model="form.scope" class="sig-input w-full rounded-xl px-3.5 py-2.5 text-sm">
                             <option value="global">All Branches (Global)</option>
                             <option value="branch">Single Branch</option>
                         </select>
@@ -348,21 +268,21 @@
 
                     <div x-show="form.scope === 'branch'" x-cloak class="sm:col-span-2">
                         <label class="mb-1.5 block text-xs font-medium text-theme-secondary">Branch</label>
-                        <select x-model="form.branch_code" class="sig-input w-full rounded-xl px-3.5 py-2.5 text-sm">
-                            <option value="TCC">Tagum City Center (TCC)</option>
-                            <option value="APK">Apokon (APK)</option>
-                            <option value="VSV">Visayan Village (VSV)</option>
+                        <select name="branch_id" x-model="form.branch_id" :disabled="form.scope !== 'branch'" class="sig-input w-full rounded-xl px-3.5 py-2.5 text-sm">
+                            <template x-for="b in branchOptions" :key="b.id">
+                                <option :value="b.id" x-text="b.name + ' (' + b.code + ')'"></option>
+                            </template>
                         </select>
                     </div>
 
                     <div>
                         <label class="mb-1.5 block text-xs font-medium text-theme-secondary">Starts On (Optional)</label>
-                        <input type="date" x-model="form.starts_at" class="sig-input w-full rounded-xl px-3.5 py-2.5 text-sm tabular-nums">
+                        <input type="date" name="starts_at" x-model="form.starts_at" class="sig-input w-full rounded-xl px-3.5 py-2.5 text-sm tabular-nums">
                     </div>
 
                     <div>
                         <label class="mb-1.5 block text-xs font-medium text-theme-secondary">Ends On (Optional)</label>
-                        <input type="date" x-model="form.ends_at" class="sig-input w-full rounded-xl px-3.5 py-2.5 text-sm tabular-nums">
+                        <input type="date" name="ends_at" x-model="form.ends_at" class="sig-input w-full rounded-xl px-3.5 py-2.5 text-sm tabular-nums">
                     </div>
                 </div>
 

@@ -22,7 +22,7 @@ final class CsvImportService
 {
     private const REQUIRED_HEADERS = ['product_name', 'qty'];
 
-    private const MAX_DATA_ROWS = 2000;
+    private const MAX_DATA_ROWS = 1000;
 
     private const MAX_PRODUCT_NAME_LENGTH = 150;
 
