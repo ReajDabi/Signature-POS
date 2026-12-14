@@ -6,9 +6,9 @@
             tab: 'stock',
             search: '',
             stockFilter: 'all',
-            notice: null,
+            notice: @js(session('status')),
             selectedItem: null,
-            adjustForm: { mode: 'restock', qty: '1.00', threshold: '0.00', note: '' },
+            adjustForm: { mode: 'restock', qty: '1.00', threshold: '0.00' },
             stockStatus(item) {
                 const qty = Number(item.qty_on_hand);
                 const min = Number(item.low_stock_threshold);
@@ -41,41 +41,8 @@
                     mode,
                     qty: mode === 'restock' ? '10.00' : '1.00',
                     threshold: item.low_stock_threshold,
-                    note: '',
                 };
                 $dispatch('open-modal', 'stock-adjuster');
-            },
-            applyAdjustment() {
-                if (!this.selectedItem) return;
-                const delta = Number(this.adjustForm.qty || 0);
-                if (delta <= 0 && this.adjustForm.mode !== 'threshold') return;
-
-                let change = 0;
-                let reason = 'restock';
-                if (this.adjustForm.mode === 'restock') {
-                    change = delta;
-                    reason = 'restock';
-                } else if (this.adjustForm.mode === 'deduct') {
-                    change = -Math.min(delta, Number(this.selectedItem.qty_on_hand));
-                    reason = 'adjustment';
-                }
-                this.selectedItem.qty_on_hand = Math.max(0, Number(this.selectedItem.qty_on_hand) + change).toFixed(2);
-                this.selectedItem.low_stock_threshold = Math.max(0, Number(this.adjustForm.threshold || 0)).toFixed(2);
-
-                if (change !== 0) {
-                    this.logs.unshift({
-                        id: Date.now(),
-                        time: 'Just now',
-                        product: this.selectedItem.product,
-                        change: (change > 0 ? '+' : '') + change.toFixed(2),
-                        unit: this.selectedItem.unit,
-                        reason,
-                        user: 'Branch Manager',
-                    });
-                }
-
-                this.notice = `Updated ${this.selectedItem.product} stock.`;
-                $dispatch('close-modal', 'stock-adjuster');
             },
         }"
         class="space-y-6"
@@ -96,6 +63,16 @@
         </div>
 
         <x-ui.notice />
+
+        @if ($errors->any())
+            <div class="rounded-xl border border-rose-500/40 bg-rose-500/10 px-4 py-3 text-xs text-rose-700 dark:text-rose-300">
+                <ul class="list-disc pl-4 space-y-1">
+                    @foreach ($errors->all() as $error)
+                        <li>{{ $error }}</li>
+                    @endforeach
+                </ul>
+            </div>
+        @endif
 
         <x-ui.card>
             <div class="mb-5 flex flex-wrap items-center justify-between gap-3">
@@ -231,7 +208,15 @@
         </x-ui.card>
 
         <x-ui.modal name="stock-adjuster" title="Update Stock" maxWidth="max-w-md">
-            <form x-on:submit.prevent="applyAdjustment()" class="space-y-4">
+            <form
+                method="POST"
+                :action="selectedItem ? '/manager/inventory/' + selectedItem.id : '#'"
+                class="space-y-4"
+            >
+                @csrf
+                @method('PATCH')
+                <input type="hidden" name="mode" :value="adjustForm.mode">
+
                 <div class="sig-elevated flex items-center justify-between rounded-xl px-4 py-3 text-xs">
                     <div>
                         <p class="font-semibold text-theme-primary" x-text="selectedItem?.product"></p>
@@ -261,11 +246,11 @@
                 <div class="grid grid-cols-2 gap-3">
                     <div>
                         <label class="mb-1.5 block text-xs font-medium text-theme-secondary">Quantity</label>
-                        <input type="number" step="0.01" min="0" x-model="adjustForm.qty" required class="sig-input w-full rounded-xl px-3.5 py-2.5 text-sm tabular-nums">
+                        <input type="number" name="qty" step="0.01" min="0" x-model="adjustForm.qty" required class="sig-input w-full rounded-xl px-3.5 py-2.5 text-sm tabular-nums">
                     </div>
                     <div>
                         <label class="mb-1.5 block text-xs font-medium text-theme-secondary">Alert Threshold</label>
-                        <input type="number" step="0.01" min="0" x-model="adjustForm.threshold" required class="sig-input w-full rounded-xl px-3.5 py-2.5 text-sm tabular-nums">
+                        <input type="number" name="low_stock_threshold" step="0.01" min="0" x-model="adjustForm.threshold" required class="sig-input w-full rounded-xl px-3.5 py-2.5 text-sm tabular-nums">
                     </div>
                 </div>
 

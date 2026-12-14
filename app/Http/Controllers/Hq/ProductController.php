@@ -5,8 +5,12 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Hq;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Hq\StoreHqProductRequest;
+use App\Http\Requests\Hq\UpdateHqProductRequest;
 use App\Models\BranchInventory;
 use App\Models\Product;
+use App\Services\ProductService;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
@@ -29,6 +33,36 @@ class ProductController extends Controller
         return view('hq.products.index', [
             'initialProducts' => $initialProducts,
         ]);
+    }
+
+    public function store(StoreHqProductRequest $request, ProductService $productService): RedirectResponse
+    {
+        $product = $productService->create($request->validated());
+
+        return redirect()
+            ->route('hq.products.index')
+            ->with('status', "{$product->name} added.");
+    }
+
+    public function update(UpdateHqProductRequest $request, Product $product, ProductService $productService): RedirectResponse
+    {
+        $updated = $productService->update($product, $request->validated());
+
+        return redirect()
+            ->route('hq.products.index')
+            ->with('status', "{$updated->name} updated.");
+    }
+
+    public function toggle(Request $request, Product $product, ProductService $productService): RedirectResponse
+    {
+        abort_unless($request->user()?->isHq() ?? false, 403);
+
+        $updated = $productService->toggleActive($product);
+        $state = $updated->is_active ? 'activated' : 'deactivated';
+
+        return redirect()
+            ->route('hq.products.index')
+            ->with('status', "{$updated->name} {$state}.");
     }
 
     /**
