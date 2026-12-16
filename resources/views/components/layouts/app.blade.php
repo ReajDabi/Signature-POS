@@ -298,6 +298,13 @@
                     {{ $slot }}
                 </div>
             </main>
+
+            <footer class="border-t border-theme px-4 py-3 text-xs text-theme-muted sm:px-6 lg:px-8">
+                <div class="mx-auto flex max-w-7xl flex-col items-center justify-between gap-2 sm:flex-row">
+                    <p>Signature Salon &amp; Nail Spa · Tagum City</p>
+                    <p class="font-mono text-[11px]">Commit: {{ substr((string) (env('GIT_COMMIT_SHA') ?: env('RAILWAY_GIT_COMMIT_SHA') ?: 'local'), 0, 7) }}</p>
+                </div>
+            </footer>
         </div>
     </div>
 </x-layouts.app>

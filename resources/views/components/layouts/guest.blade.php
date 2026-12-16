@@ -35,6 +35,7 @@
 
         <footer class="relative z-10 mx-auto flex w-full max-w-6xl flex-col items-center justify-between gap-2 border-t border-theme pt-4 text-xs text-theme-muted sm:flex-row">
             <p>Signature Salon &amp; Nail Spa · Tagum City</p>
+            <p class="font-mono text-[11px]">Commit: {{ substr((string) (env('GIT_COMMIT_SHA') ?: env('RAILWAY_GIT_COMMIT_SHA') ?: 'local'), 0, 7) }}</p>
         </footer>
     </div>
 </x-layouts.base>
