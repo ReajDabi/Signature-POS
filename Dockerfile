@@ -56,6 +56,7 @@ sed -i "s/80/${PORT_NUM}/g" /etc/apache2/ports.conf /etc/apache2/sites-available
 php artisan config:cache\n\
 php artisan route:cache || true\n\
 php artisan view:cache\n\
+php artisan migrate --force
 exec apache2-foreground\n' > /usr/local/bin/start-container \
     && chmod +x /usr/local/bin/start-container
 

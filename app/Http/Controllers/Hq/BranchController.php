@@ -28,22 +28,21 @@ class BranchController extends Controller
                     ->orderBy('name'),
             ])
             ->withCount([
+                'users' => static fn ($q) => $q->where('is_active', true),
                 'technicians' => static fn ($q) => $q->where('is_active', true),
             ])
             ->orderBy('name')
             ->get();
 
-        $initialBranches = $branches->isNotEmpty()
-            ? $branches->map(static fn (Branch $branch): array => [
-                'id' => $branch->id,
-                'name' => $branch->name,
-                'code' => $branch->code,
-                'address' => $branch->address ?? '',
-                'manager' => $branch->users->first()?->name ?? 'Unassigned',
-                'technicians' => (int) $branch->technicians_count,
-                'is_active' => (bool) $branch->is_active,
-            ])->values()->all()
-            : $this->fallbackBranches();
+        $initialBranches = $branches->map(static fn (Branch $branch): array => [
+            'id' => $branch->id,
+            'name' => $branch->name,
+            'code' => $branch->code,
+            'address' => $branch->address ?? '',
+            'manager' => $branch->users->first()?->name ?? 'Unassigned',
+            'technicians' => (int) $branch->users_count + (int) $branch->technicians_count,
+            'is_active' => (bool) $branch->is_active,
+        ])->values()->all();
 
         return view('hq.branches.index', [
             'initialBranches' => $initialBranches,
@@ -72,15 +71,5 @@ class BranchController extends Controller
         $state = $updated->is_active ? 'activated' : 'deactivated';
 
         return redirect()->route('hq.branches.index')->with('status', "{$updated->name} ({$updated->code}) {$state}.");
-    }
-
-    /** @return array<int, array<string, mixed>> */
-    private function fallbackBranches(): array
-    {
-        return [
-            ['id' => 1, 'name' => 'Tagum City Center', 'code' => 'TCC', 'address' => 'National Highway, Tagum City', 'manager' => 'Ana Reyes', 'technicians' => 4, 'is_active' => true],
-            ['id' => 2, 'name' => 'Apokon', 'code' => 'APK', 'address' => 'Apokon Road, Tagum City', 'manager' => 'Belen Cruz', 'technicians' => 4, 'is_active' => true],
-            ['id' => 3, 'name' => 'Visayan Village', 'code' => 'VSV', 'address' => 'Visayan Village, Tagum City', 'manager' => 'Carmen Diaz', 'technicians' => 4, 'is_active' => true],
-        ];
     }
 }
