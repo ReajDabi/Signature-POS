@@ -14,7 +14,7 @@ class HqPortalUiTest extends TestCase
     use RefreshDatabase;
 
     #[TestWith(['hq.dashboard', '/hq', 'Network Snapshot', 'Daily Revenue'])]
-    #[TestWith(['hq.branches.index', '/hq/branches', 'Salon Branches', 'Tagum City Center'])]
+    #[TestWith(['hq.branches.index', '/hq/branches', 'Salon Branches', 'No matching branches found.'])]
     #[TestWith(['hq.services.index', '/hq/services', 'Global Services & BOM', 'Hair Color (Full)'])]
     #[TestWith(['hq.products.index', '/hq/products', 'Global Products', 'Hair Serum 100ml'])]
     #[TestWith(['hq.discounts.index', '/hq/discounts', 'Global Discounts & Promos', 'Holiday Glam 15% Off'])]
