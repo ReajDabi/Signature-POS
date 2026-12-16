@@ -105,3 +105,5 @@ Route::prefix('cashier')
             ->name('checkout.store');
         Route::get('/transactions', [CashierShiftTransactionController::class, 'index'])->name('transactions.index');
     });
+
+Route::get('/health', fn () => response()->json(['status' => 'ok'], 200))->name('health');

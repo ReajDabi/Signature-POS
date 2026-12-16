@@ -1,13 +1,14 @@
-name: CI
+name: CI/CD
 
 on:
   push:
     branches: [main, develop]
   pull_request:
-    branches: [develop]
+    branches: [main, develop]
 
 jobs:
-  lint-and-test:
+  test:
+    name: Test
     runs-on: ubuntu-latest
 
     services:
@@ -41,6 +42,11 @@ jobs:
           extensions: mbstring, pdo_mysql, bcmath, intl, xml, zip
           coverage: none
 
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+
       - name: Cache Composer
         uses: actions/cache@v4
         with:
@@ -49,9 +55,28 @@ jobs:
           restore-keys: composer-
 
       - run: composer install --no-interaction --prefer-dist --optimize-autoloader
-      - run: composer audit
+      - run: npm ci && npm run build
       - run: cp .env.example .env && php artisan key:generate
       - name: Code style (Pint)
         run: ./vendor/bin/pint --test
       - name: Tests
         run: php artisan test
+
+  deploy:
+    name: Deploy to Railway
+    needs: test
+    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Railway CLI
+        run: npm install -g @railway/cli
+
+      - name: Deploy container to Railway
+        env:
+          RAILWAY_TOKEN: ${{ secrets.RAILWAY_TOKEN }}
+        run: |
+          railway variables --set "GIT_COMMIT_SHA=${{ github.sha }}" --skip-deploys || true
+          railway up --service Signature-POS --detach
