@@ -183,5 +183,4 @@ class AuthenticationTest extends TestCase
         $this->actingAs($hq)->get(route('manager.dashboard'))->assertForbidden();
         $this->actingAs($hq)->get(route('cashier.pos'))->assertForbidden();
     }
-
 }
