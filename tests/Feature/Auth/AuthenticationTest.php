@@ -183,4 +183,14 @@ class AuthenticationTest extends TestCase
         $this->actingAs($hq)->get(route('manager.dashboard'))->assertForbidden();
         $this->actingAs($hq)->get(route('cashier.pos'))->assertForbidden();
     }
+
+    public function test_login_rejects_email_over_100_chars(): void
+    {
+
+        $response = $this->post('/login', [
+            'email' => str_repeat('a', 95).'@test.com',
+            'password' => 'password',
+        ]);
+        $response->assertSessionHasErrors('email');
+    }
 }
