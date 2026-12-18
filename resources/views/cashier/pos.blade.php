@@ -1,4 +1,4 @@
-<x-layouts.app title="POS Terminal" portal="cashier" :branchLabel="$branchLabel ?? 'Tagum City Center · TCC'" :userName="$cashierName ?? 'Cashier'">
+<x-layouts.app title="POS Terminal" portal="cashier" :branchLabel="$branchLabel ?? 'Branch POS'" :userName="$cashierName ?? 'Cashier'">
     <div
         x-data="{
             services: @js($services),
@@ -6,7 +6,7 @@
             discounts: @js($discounts),
             checkoutUrl: @js(route('cashier.checkout.store')),
             csrfToken: @js(csrf_token()),
-            branchLabel: @js($branchLabel ?? 'Tagum City Center · TCC'),
+            branchLabel: @js($branchLabel ?? 'Branch POS'),
             category: 'All',
             search: '',
             cart: [],

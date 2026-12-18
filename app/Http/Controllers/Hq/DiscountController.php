@@ -33,21 +33,16 @@ class DiscountController extends Controller
             ->orderBy('name')
             ->get(['id', 'code', 'name']);
 
-        $initialDiscounts = $discounts->isNotEmpty()
-            ? $discounts->map(fn (Discount $discount): array => $this->mapDiscount($discount))->values()->all()
-            : $this->fallbackDiscounts();
+        $initialDiscounts = $discounts
+            ->map(fn (Discount $discount): array => $this->mapDiscount($discount))
+            ->values()
+            ->all();
 
-        $branchOptions = $branches->isNotEmpty()
-            ? $branches->map(static fn (Branch $branch): array => [
-                'id' => $branch->id,
-                'code' => $branch->code,
-                'name' => $branch->name,
-            ])->values()->all()
-            : [
-                ['id' => 1, 'code' => 'TCC', 'name' => 'Tagum City Center'],
-                ['id' => 2, 'code' => 'APK', 'name' => 'Apokon'],
-                ['id' => 3, 'code' => 'VSV', 'name' => 'Visayan Village'],
-            ];
+        $branchOptions = $branches->map(static fn (Branch $branch): array => [
+            'id' => $branch->id,
+            'code' => $branch->code,
+            'name' => $branch->name,
+        ])->values()->all();
 
         return view('hq.discounts.index', [
             'initialDiscounts' => $initialDiscounts,
@@ -104,41 +99,6 @@ class DiscountController extends Controller
             'starts_at' => $discount->starts_at?->toDateString() ?? '',
             'ends_at' => $discount->ends_at?->toDateString() ?? '',
             'is_active' => (bool) $discount->is_active,
-        ];
-    }
-
-    /**
-     * @return array<int, array<string, mixed>>
-     */
-    private function fallbackDiscounts(): array
-    {
-        return [
-            [
-                'id' => 1,
-                'label' => 'Senior citizen 20%',
-                'kind' => 'discount',
-                'type' => 'percent',
-                'value' => '20.00',
-                'scope' => 'global',
-                'branch_id' => null,
-                'branch_code' => 'Global',
-                'starts_at' => '',
-                'ends_at' => '',
-                'is_active' => true,
-            ],
-            [
-                'id' => 2,
-                'label' => 'Holiday Glam 15% Off',
-                'kind' => 'promo',
-                'type' => 'percent',
-                'value' => '15.00',
-                'scope' => 'global',
-                'branch_id' => null,
-                'branch_code' => 'Global',
-                'starts_at' => '2026-11-25',
-                'ends_at' => '2026-12-31',
-                'is_active' => true,
-            ],
         ];
     }
 }

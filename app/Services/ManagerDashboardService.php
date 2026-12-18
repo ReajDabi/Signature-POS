@@ -21,13 +21,6 @@ final class ManagerDashboardService
     /** @return array<string, mixed> */
     public function getDashboardData(?CarbonInterface $asOf = null): array
     {
-        $hasData = Transaction::query()->exists()
-            || BranchInventory::query()->exists()
-            || Technician::query()->exists();
-
-        if (! $hasData) {
-            return $this->fallbackDashboard();
-        }
 
         $now = ($asOf ? CarbonImmutable::instance($asOf) : CarbonImmutable::now(self::TIMEZONE))
             ->setTimezone(self::TIMEZONE);
@@ -90,10 +83,6 @@ final class ManagerDashboardService
             })
             ->values()
             ->all();
-
-        if ($lowStockItems === []) {
-            $lowStockItems = $this->fallbackDashboard()['lowStockItems'];
-        }
 
         $unpaidCommissions = Commission::query()
             ->where('is_paid', false)
@@ -249,52 +238,6 @@ final class ManagerDashboardService
             'categories' => [
                 'labels' => array_keys($topFive),
                 'values' => array_map(static fn (string $v): float => (float) $v, array_values($topFive)),
-            ],
-        ];
-    }
-
-    /** @return array<string, mixed> */
-    private function fallbackDashboard(): array
-    {
-        return [
-            'kpis' => [
-                ['label' => 'Sales (Today)', 'value' => '₱ 8,150.00', 'hint' => '14 checkouts', 'icon' => 'cash', 'badge' => '+9.2%', 'tone' => 'emerald'],
-                ['label' => 'Revenue (MTD)', 'value' => '₱ 121,450.00', 'hint' => '42.6% of network', 'icon' => 'reports', 'badge' => 'On Track', 'tone' => 'gold'],
-                ['label' => 'Low Stock Alerts', 'value' => '3', 'hint' => '2 low · 1 critical', 'icon' => 'alert', 'badge' => 'Restock Due', 'tone' => 'amber'],
-                ['label' => 'Unpaid Commissions', 'value' => '₱ 4,840.00', 'hint' => '4 technicians', 'icon' => 'technicians', 'badge' => 'Pending', 'tone' => 'amber'],
-            ],
-            'lowStockItems' => [
-                ['product' => 'Rebond Cream', 'qty' => '2.00', 'min' => '2.00', 'unit' => 'jar', 'status' => 'low'],
-                ['product' => 'Hair Color Tube', 'qty' => '7.00', 'min' => '10.00', 'unit' => 'tube', 'status' => 'low'],
-                ['product' => 'Nail Polish Remover', 'qty' => '0.00', 'min' => '3.00', 'unit' => 'bottle', 'status' => 'out'],
-                ['product' => 'Cuticle Oil', 'qty' => '6.00', 'min' => '4.00', 'unit' => 'bottle', 'status' => 'ok'],
-            ],
-            'recentTransactions' => [
-                ['ref' => 'TX-TCC-041', 'time' => '11:42 AM', 'cashier' => 'Ana Reyes', 'services' => 'Rebond, Hair Serum Care', 'amount' => '₱ 2,850.00', 'status' => 'completed'],
-                ['ref' => 'TX-TCC-040', 'time' => '11:15 AM', 'cashier' => 'Ana Reyes', 'services' => 'Gel Polish', 'amount' => '₱ 450.00', 'status' => 'voided'],
-                ['ref' => 'TX-TCC-039', 'time' => '10:34 AM', 'cashier' => 'Ana Reyes', 'services' => 'Haircut (Women)', 'amount' => '₱ 350.00', 'status' => 'completed'],
-                ['ref' => 'TX-TCC-038', 'time' => '09:50 AM', 'cashier' => 'Ana Reyes', 'services' => 'Hair Color (Full)', 'amount' => '₱ 1,800.00', 'status' => 'completed'],
-                ['ref' => 'TX-TCC-037', 'time' => '09:18 AM', 'cashier' => 'Ana Reyes', 'services' => 'Foot Spa, Pedicure', 'amount' => '₱ 800.00', 'status' => 'completed'],
-            ],
-            'topTechnicians' => [
-                ['name' => 'Maria Santos', 'rate' => '15%', 'items' => 24, 'unpaid' => '₱ 2,280.00'],
-                ['name' => 'Jun Reyes', 'rate' => '12%', 'items' => 19, 'unpaid' => '₱ 1,420.00'],
-                ['name' => 'Ana Dela Cruz', 'rate' => '10%', 'items' => 16, 'unpaid' => '₱ 720.00'],
-                ['name' => 'Liza Mendoza', 'rate' => '10%', 'items' => 12, 'unpaid' => '₱ 420.00'],
-            ],
-            'chartConfig' => [
-                'days7' => [
-                    'labels' => ['Nov 20', 'Nov 21', 'Nov 22', 'Nov 23', 'Nov 24', 'Nov 25', 'Nov 26'],
-                    'revenue' => [12800, 15200, 11400, 16900, 14300, 17100, 13500],
-                ],
-                'days14' => [
-                    'labels' => ['Nov 13', 'Nov 15', 'Nov 17', 'Nov 19', 'Nov 21', 'Nov 23', 'Nov 26'],
-                    'revenue' => [11900, 13400, 14100, 12600, 15200, 16900, 13500],
-                ],
-                'categories' => [
-                    'labels' => ['Hair Color (Full)', 'Rebond', 'Gel Polish', 'Foot Spa', 'Haircut'],
-                    'values' => [37800, 32500, 22950, 16500, 11700],
-                ],
             ],
         ];
     }

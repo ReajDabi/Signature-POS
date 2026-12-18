@@ -1,8 +1,8 @@
-<x-layouts.app title="Shift Transactions" portal="cashier" :branchLabel="$branchLabel ?? 'Tagum City Center · TCC'" :userName="$cashierName ?? 'Cashier'">
+<x-layouts.app title="Shift Transactions" portal="cashier" :branchLabel="$branchLabel ?? 'Branch POS'" :userName="$cashierName ?? 'Cashier'">
     <div
         x-data="{
             rows: @js($shiftTransactions),
-            branchLabel: @js($branchLabel ?? 'Tagum City Center · TCC'),
+            branchLabel: @js($branchLabel ?? 'Branch POS'),
             cashierName: @js($cashierName ?? 'Cashier'),
             search: '',
             statusFilter: 'all',
@@ -91,6 +91,11 @@
                                 </td>
                             </tr>
                         </template>
+                        <tr x-show="filtered.length === 0" x-cloak>
+                            <td colspan="7" class="py-8 text-center text-xs text-theme-muted">
+                                No transactions recorded today.
+                            </td>
+                        </tr>
                     </tbody>
                 </table>
             </div>

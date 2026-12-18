@@ -15,9 +15,9 @@ class HqPortalUiTest extends TestCase
 
     #[TestWith(['hq.dashboard', '/hq', 'Network Snapshot', 'Daily Revenue'])]
     #[TestWith(['hq.branches.index', '/hq/branches', 'Salon Branches', 'No matching branches found.'])]
-    #[TestWith(['hq.services.index', '/hq/services', 'Global Services & BOM', 'Hair Color (Full)'])]
-    #[TestWith(['hq.products.index', '/hq/products', 'Global Products', 'Hair Serum 100ml'])]
-    #[TestWith(['hq.discounts.index', '/hq/discounts', 'Global Discounts & Promos', 'Holiday Glam 15% Off'])]
+    #[TestWith(['hq.services.index', '/hq/services', 'Global Services & BOM', 'No matching services found.'])]
+    #[TestWith(['hq.products.index', '/hq/products', 'Global Products', 'No matching products found.'])]
+    #[TestWith(['hq.discounts.index', '/hq/discounts', 'Global Discounts & Promos', 'No matching discounts or promos found.'])]
     #[TestWith(['hq.users.index', '/hq/users', 'Team & Roles', 'hq@signature.test'])]
     #[TestWith(['hq.audit.index', '/hq/audit', 'Audit Log', 'Read-Only Ledger'])]
     #[TestWith(['hq.reports.index', '/hq/reports', 'Sales & Commissions', 'Commission Ledger'])]

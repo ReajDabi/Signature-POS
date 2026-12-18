@@ -138,6 +138,9 @@
                         </div>
                     </div>
                 </template>
+                <div x-show="filteredDiscounts.length === 0" x-cloak class="col-span-full rounded-2xl border border-dashed border-theme py-10 text-center text-xs text-theme-muted">
+                    No discounts or promos yet.
+                </div>
             </div>
         </section>
 

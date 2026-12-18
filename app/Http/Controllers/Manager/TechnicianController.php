@@ -50,14 +50,6 @@ class TechnicianController extends Controller
             ->orderByDesc('id')
             ->get();
 
-        if ($technicians->isEmpty() && $commissions->isEmpty()) {
-            return view('manager.technicians.index', [
-                'branchLabel' => $branchLabel,
-                'initialTechs' => $this->fallbackTechs(),
-                'initialCommissions' => $this->fallbackCommissions(),
-            ]);
-        }
-
         $initialTechs = $technicians->map(static fn (Technician $tech): array => [
             'id' => $tech->id,
             'name' => $tech->name,
@@ -152,28 +144,6 @@ class TechnicianController extends Controller
             'paid_at' => $row->paid_at !== null
                 ? CarbonImmutable::instance($row->paid_at)->setTimezone('Asia/Manila')->format('Y-m-d H:i')
                 : null,
-        ];
-    }
-
-    /** @return array<int, array<string, mixed>> */
-    private function fallbackTechs(): array
-    {
-        return [
-            ['id' => 1, 'name' => 'Maria Santos', 'commission_rate' => '15.00', 'completed_items' => 24, 'is_active' => true],
-            ['id' => 2, 'name' => 'Jun Reyes', 'commission_rate' => '12.00', 'completed_items' => 19, 'is_active' => true],
-            ['id' => 3, 'name' => 'Ana Dela Cruz', 'commission_rate' => '10.00', 'completed_items' => 16, 'is_active' => true],
-            ['id' => 4, 'name' => 'Liza Mendoza', 'commission_rate' => '10.00', 'completed_items' => 12, 'is_active' => true],
-            ['id' => 5, 'name' => 'Grace Navarro', 'commission_rate' => '10.00', 'completed_items' => 4, 'is_active' => false],
-        ];
-    }
-
-    /** @return array<int, array<string, mixed>> */
-    private function fallbackCommissions(): array
-    {
-        return [
-            ['id' => 224, 'tx_ref' => 'TX-TCC-041', 'service' => 'Rebond', 'technician' => 'Maria Santos', 'rate' => '15.00', 'amount' => '375.00', 'is_paid' => false, 'paid_at' => null],
-            ['id' => 223, 'tx_ref' => 'TX-TCC-041', 'service' => 'Haircut (Women)', 'technician' => 'Jun Reyes', 'rate' => '12.00', 'amount' => '42.00', 'is_paid' => false, 'paid_at' => null],
-            ['id' => 219, 'tx_ref' => 'TX-TCC-037', 'service' => 'Pedicure', 'technician' => 'Ana Dela Cruz', 'rate' => '10.00', 'amount' => '30.00', 'is_paid' => true, 'paid_at' => '2026-11-25 18:00'],
         ];
     }
 }
