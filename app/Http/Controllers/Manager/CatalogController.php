@@ -43,13 +43,15 @@ class CatalogController extends Controller
             ->orderBy('name')
             ->get();
 
-        $initialDiscounts = $discounts->isNotEmpty()
-            ? $discounts->map(fn (Discount $d): array => $this->mapDiscount($d))->values()->all()
-            : $this->fallbackDiscounts();
+        $initialDiscounts = $discounts
+            ->map(fn (Discount $d): array => $this->mapDiscount($d))
+            ->values()
+            ->all();
 
-        $initialServices = $services->isNotEmpty()
-            ? $services->map(fn (Service $s): array => $this->mapService($s))->values()->all()
-            : $this->fallbackServices();
+        $initialServices = $services
+            ->map(fn (Service $s): array => $this->mapService($s))
+            ->values()
+            ->all();
 
         return view('manager.catalog.index', [
             'branchLabel' => $branchLabel,
@@ -188,65 +190,4 @@ class CatalogController extends Controller
             'scope' => $service->branch_id === null ? 'global' : 'branch',
             'is_active' => (bool) $service->is_active,
         ];
-    }
-
-    /**
-     * @return array<int, array<string, mixed>>
-     */
-    private function fallbackDiscounts(): array
-    {
-        return [
-            [
-                'id' => 1,
-                'label' => 'Senior citizen 20%',
-                'kind' => 'discount',
-                'type' => 'percent',
-                'value' => '20.00',
-                'scope' => 'global',
-                'starts_at' => '',
-                'ends_at' => '',
-                'schedule' => 'Always valid',
-                'is_active' => true,
-            ],
-            [
-                'id' => 2,
-                'label' => 'Holiday Glam 15% Off',
-                'kind' => 'promo',
-                'type' => 'percent',
-                'value' => '15.00',
-                'scope' => 'global',
-                'starts_at' => '2026-11-25',
-                'ends_at' => '2026-12-31',
-                'schedule' => '2026-11-25 → 2026-12-31',
-                'is_active' => true,
-            ],
-        ];
-    }
-
-    /**
-     * @return array<int, array<string, mixed>>
-     */
-    private function fallbackServices(): array
-    {
-        return [
-            [
-                'id' => 1,
-                'name' => 'Haircut (Women)',
-                'category' => 'Hair',
-                'price' => '350.00',
-                'duration_min' => 45,
-                'scope' => 'global',
-                'is_active' => true,
-            ],
-            [
-                'id' => 2,
-                'name' => 'Hair Color (Full)',
-                'category' => 'Hair',
-                'price' => '1800.00',
-                'duration_min' => 120,
-                'scope' => 'global',
-                'is_active' => true,
-            ],
-        ];
-    }
-}
+    }}

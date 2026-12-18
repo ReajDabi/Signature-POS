@@ -100,45 +100,18 @@ class PosController extends Controller
             ->values()
             ->all();
 
-        $useFallback = $dbServices === [] || $dbTechnicians === [];
-
-        $services = $useFallback ? [
-            ['id' => 1, 'name' => 'Haircut (Women)', 'category' => 'Hair', 'price' => 350, 'duration_min' => 45, 'stock_note' => null, 'stock_status' => 'ok'],
-            ['id' => 2, 'name' => 'Haircut (Men)', 'category' => 'Hair', 'price' => 200, 'duration_min' => 30, 'stock_note' => null, 'stock_status' => 'ok'],
-            ['id' => 3, 'name' => 'Hair Color (Full)', 'category' => 'Hair', 'price' => 1800, 'duration_min' => 120, 'stock_note' => '7 tubes left', 'stock_status' => 'low'],
-            ['id' => 4, 'name' => 'Rebond', 'category' => 'Hair', 'price' => 2500, 'duration_min' => 180, 'stock_note' => '2 jars left', 'stock_status' => 'low'],
-            ['id' => 5, 'name' => 'Manicure', 'category' => 'Nail', 'price' => 250, 'duration_min' => 45, 'stock_note' => null, 'stock_status' => 'ok'],
-            ['id' => 6, 'name' => 'Pedicure', 'category' => 'Nail', 'price' => 300, 'duration_min' => 60, 'stock_note' => null, 'stock_status' => 'ok'],
-            ['id' => 7, 'name' => 'Gel Polish', 'category' => 'Nail', 'price' => 450, 'duration_min' => 60, 'stock_note' => null, 'stock_status' => 'ok'],
-            ['id' => 8, 'name' => 'Foot Spa', 'category' => 'Nail', 'price' => 500, 'duration_min' => 60, 'stock_note' => null, 'stock_status' => 'ok'],
-            ['id' => 9, 'name' => 'Bridal Makeup Trial', 'category' => 'Branch', 'price' => 1500, 'duration_min' => 90, 'stock_note' => null, 'stock_status' => 'ok'],
-        ] : $dbServices;
-
-        $technicians = $useFallback ? [
-            ['id' => 1, 'name' => 'Maria Santos', 'rate' => 15],
-            ['id' => 2, 'name' => 'Jun Reyes', 'rate' => 12],
-            ['id' => 3, 'name' => 'Ana Dela Cruz', 'rate' => 10],
-            ['id' => 4, 'name' => 'Liza Mendoza', 'rate' => 10],
-        ] : $dbTechnicians;
-
         $discountOptions = array_merge(
             [['id' => 0, 'label' => 'No Discount', 'scope' => 'none', 'type' => 'none', 'value' => 0]],
-            $dbDiscounts !== [] ? $dbDiscounts : [
-                ['id' => 1, 'label' => 'Senior citizen 20%', 'scope' => 'global', 'type' => 'percent', 'value' => 20],
-                ['id' => 2, 'label' => 'PWD 20%', 'scope' => 'global', 'type' => 'percent', 'value' => 20],
-                ['id' => 3, 'label' => 'Holiday Glam 15% Off (HQ Promo)', 'scope' => 'global', 'type' => 'percent', 'value' => 15],
-                ['id' => 4, 'label' => 'Payday ₱150 Off (HQ Promo)', 'scope' => 'global', 'type' => 'flat', 'value' => 150],
-                ['id' => 5, 'label' => 'Promo 100 off (Branch)', 'scope' => 'branch', 'type' => 'flat', 'value' => 100],
-            ],
+            $dbDiscounts,
         );
 
         return view('cashier.pos', [
             'branchLabel' => $branchLabel,
             'cashierName' => $cashier->name,
-            'services' => $services,
-            'technicians' => $technicians,
+            'services' => $dbServices,
+            'technicians' => $dbTechnicians,
             'discounts' => $discountOptions,
-            'hasLiveCatalog' => ! $useFallback,
+            'hasLiveCatalog' => $dbServices !== [] && $dbTechnicians !== [],
         ]);
     }
 

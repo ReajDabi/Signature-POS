@@ -40,29 +40,22 @@ class ServiceController extends Controller
             ->orderBy('name')
             ->get(['id', 'name', 'unit']);
 
-        $initialServices = $services->isNotEmpty()
-            ? $services->map(fn (Service $service): array => $this->mapService($service))->values()->all()
-            : $this->fallbackServices();
+        $initialServices = $services
+            ->map(fn (Service $service): array => $this->mapService($service))
+            ->values()
+            ->all();
 
-        $productOptions = $products->isNotEmpty()
-            ? $products->map(static fn (Product $product): array => [
-                'id' => $product->id,
-                'name' => $product->name,
-                'unit' => $product->unit,
-            ])->values()->all()
-            : $this->fallbackProductOptions();
+        $productOptions = $products->map(static fn (Product $product): array => [
+            'id' => $product->id,
+            'name' => $product->name,
+            'unit' => $product->unit,
+        ])->values()->all();
 
-        $branchOptions = $branches->isNotEmpty()
-            ? $branches->map(static fn (Branch $branch): array => [
-                'id' => $branch->id,
-                'code' => $branch->code,
-                'name' => $branch->name,
-            ])->values()->all()
-            : [
-                ['id' => 1, 'code' => 'TCC', 'name' => 'Tagum City Center'],
-                ['id' => 2, 'code' => 'APK', 'name' => 'Apokon'],
-                ['id' => 3, 'code' => 'VSV', 'name' => 'Visayan Village'],
-            ];
+        $branchOptions = $branches->map(static fn (Branch $branch): array => [
+            'id' => $branch->id,
+            'code' => $branch->code,
+            'name' => $branch->name,
+        ])->values()->all();
 
         return view('hq.services.index', [
             'initialServices' => $initialServices,
@@ -136,70 +129,4 @@ class ServiceController extends Controller
                 ->values()
                 ->all(),
         ];
-    }
-
-    /**
-     * @return array<int, array<string, mixed>>
-     */
-    private function fallbackServices(): array
-    {
-        return [
-            [
-                'id' => 1,
-                'name' => 'Haircut (Women)',
-                'category' => 'Hair',
-                'price' => '350.00',
-                'duration_min' => 45,
-                'scope' => 'global',
-                'branch_id' => null,
-                'branch_code' => 'Global',
-                'is_active' => true,
-                'bom' => [],
-            ],
-            [
-                'id' => 2,
-                'name' => 'Hair Color (Full)',
-                'category' => 'Hair',
-                'price' => '1800.00',
-                'duration_min' => 120,
-                'scope' => 'global',
-                'branch_id' => null,
-                'branch_code' => 'Global',
-                'is_active' => true,
-                'bom' => [
-                    ['product_id' => 2, 'product' => 'Hair Color Tube', 'unit' => 'tube', 'qty_consumed' => '1.00'],
-                    ['product_id' => 1, 'product' => 'Hair Serum 100ml', 'unit' => 'bottle', 'qty_consumed' => '0.10'],
-                ],
-            ],
-            [
-                'id' => 3,
-                'name' => 'Rebond',
-                'category' => 'Hair',
-                'price' => '2500.00',
-                'duration_min' => 180,
-                'scope' => 'global',
-                'branch_id' => null,
-                'branch_code' => 'Global',
-                'is_active' => true,
-                'bom' => [
-                    ['product_id' => 6, 'product' => 'Rebond Cream', 'unit' => 'jar', 'qty_consumed' => '1.00'],
-                ],
-            ],
-        ];
-    }
-
-    /**
-     * @return array<int, array{id: int, name: string, unit: string}>
-     */
-    private function fallbackProductOptions(): array
-    {
-        return [
-            ['id' => 1, 'name' => 'Hair Serum 100ml', 'unit' => 'bottle'],
-            ['id' => 2, 'name' => 'Hair Color Tube', 'unit' => 'tube'],
-            ['id' => 3, 'name' => 'Cuticle Oil', 'unit' => 'bottle'],
-            ['id' => 4, 'name' => 'Nail Polish Remover', 'unit' => 'bottle'],
-            ['id' => 5, 'name' => 'Gel Polish', 'unit' => 'bottle'],
-            ['id' => 6, 'name' => 'Rebond Cream', 'unit' => 'jar'],
-        ];
-    }
-}
+    }}

@@ -26,9 +26,10 @@ class ProductController extends Controller
             ->orderBy('name')
             ->get();
 
-        $initialProducts = $products->isNotEmpty()
-            ? $products->map(fn (Product $product): array => $this->mapProduct($product))->values()->all()
-            : $this->fallbackProducts();
+        $initialProducts = $products
+            ->map(fn (Product $product): array => $this->mapProduct($product))
+            ->values()
+            ->all();
 
         return view('hq.products.index', [
             'initialProducts' => $initialProducts,
@@ -105,37 +106,6 @@ class ProductController extends Controller
             'lowest_branch' => $lowestBranch,
             'total_qty' => number_format($totalQty, 2, '.', ''),
             'is_active' => (bool) $product->is_active,
-        ];
-    }
-
-    /**
-     * @return array<int, array<string, mixed>>
-     */
-    private function fallbackProducts(): array
-    {
-        return [
-            [
-                'id' => 1,
-                'name' => 'Hair Serum 100ml',
-                'unit' => 'bottle',
-                'used_in' => 2,
-                'source_branch_code' => null,
-                'lowest_status' => 'low',
-                'lowest_branch' => 'TCC',
-                'total_qty' => '14.00',
-                'is_active' => true,
-            ],
-            [
-                'id' => 2,
-                'name' => 'Rebond Cream',
-                'unit' => 'jar',
-                'used_in' => 1,
-                'source_branch_code' => null,
-                'lowest_status' => 'ok',
-                'lowest_branch' => 'All',
-                'total_qty' => '28.00',
-                'is_active' => true,
-            ],
         ];
     }
 }

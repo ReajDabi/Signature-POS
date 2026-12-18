@@ -1,50 +1,7 @@
-<x-layouts.app title="CSV Imports" portal="manager" :branchLabel="$branchLabel ?? 'Tagum City Center · TCC'">
-    @php
-        $fallbackBatches = [
-            [
-                'id' => 7,
-                'filename' => 'tcc-nov-restock.csv',
-                'type' => 'restock',
-                'total_rows' => 14,
-                'imported' => 14,
-                'failed' => 0,
-                'status' => 'completed',
-                'created_at' => '2026-11-23 11:09',
-                'errors' => [],
-            ],
-            [
-                'id' => 6,
-                'filename' => 'tcc-color-delivery.csv',
-                'type' => 'restock',
-                'total_rows' => 8,
-                'imported' => 6,
-                'failed' => 2,
-                'status' => 'failed',
-                'created_at' => '2026-11-19 16:40',
-                'errors' => [
-                    ['row' => 4, 'field' => 'product_name', 'value' => 'Shampoo Gallon', 'reason' => 'Product "Shampoo Gallon" not found in master catalog.', 'detail' => 'Product "Shampoo Gallon" not found in master catalog.'],
-                    ['row' => 7, 'field' => 'qty', 'value' => '0', 'reason' => 'Quantity must be greater than zero.', 'detail' => 'Quantity must be greater than zero.'],
-                ],
-            ],
-            [
-                'id' => 5,
-                'filename' => 'tcc-opening-stock.csv',
-                'type' => 'initial_stock',
-                'total_rows' => 6,
-                'imported' => 6,
-                'failed' => 0,
-                'status' => 'completed',
-                'created_at' => '2026-11-01 08:30',
-                'errors' => [],
-            ],
-        ];
-
-        $resolvedBatches = ($batches ?? []) !== [] ? $batches : $fallbackBatches;
-    @endphp
-
+<x-layouts.app title="CSV Imports" portal="manager" :branchLabel="$branchLabel ?? 'Branch Scope'">
     <div
         x-data="{
-            batches: @js($resolvedBatches),
+            batches: @js($batches ?? []),
             importType: @js(old('type', 'restock')),
             selectedFilename: '',
             notice: @js(session('status')),
@@ -164,7 +121,12 @@
                                     </td>
                                 </tr>
                             </template>
-                        </tbody>
+                                                    <tr x-show="batches.length === 0" x-cloak>
+                                <td colspan="7" class="py-8 text-center text-xs text-theme-muted">
+                                    No CSV imports yet.
+                                </td>
+                            </tr>
+</tbody>
                     </table>
                 </div>
             </x-ui.card>
