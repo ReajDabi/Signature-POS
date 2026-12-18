@@ -172,4 +172,15 @@ class AuditTrailTest extends TestCase
         $this->expectException(ImmutableRecordException::class);
         $log->update(['action' => 'branch.updated']);
     }
+
+    public function test_login_email_max_char_100(): void
+    {
+        $response = $this->post('/login', [
+            'email' => str_repeat('a', 60).'@'.str_repeat('b', 40).'.com',
+            'password' => 'password',
+        ]);
+
+        $response->assertSessionHasErrors(['email' => 'the email must not be greater than 100 characters.']);
+
+    }
 }
