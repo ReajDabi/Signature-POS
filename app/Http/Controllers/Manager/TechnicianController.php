@@ -50,7 +50,6 @@ class TechnicianController extends Controller
             ->orderByDesc('id')
             ->get();
 
-
         $initialTechs = $technicians->map(static fn (Technician $tech): array => [
             'id' => $tech->id,
             'name' => $tech->name,
@@ -146,4 +145,5 @@ class TechnicianController extends Controller
                 ? CarbonImmutable::instance($row->paid_at)->setTimezone('Asia/Manila')->format('Y-m-d H:i')
                 : null,
         ];
-    }}
+    }
+}

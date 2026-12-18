@@ -62,6 +62,7 @@ function removeMethod(string $file, string $methodName): void
         $t = $tokens[$startIdx];
         if (is_array($t) && in_array($t[0], [T_PRIVATE, T_PROTECTED, T_PUBLIC, T_STATIC, T_FINAL], true)) {
             $startIdx--;
+
             continue;
         }
         if (is_array($t) && $t[0] === T_WHITESPACE) {
@@ -74,6 +75,7 @@ function removeMethod(string $file, string $methodName): void
                 || (! $sawDoc && $tokens[$prev][0] === T_DOC_COMMENT)
             )) {
                 $startIdx = $prev;
+
                 continue;
             }
             break;
@@ -81,6 +83,7 @@ function removeMethod(string $file, string $methodName): void
         if (! $sawDoc && is_array($t) && $t[0] === T_DOC_COMMENT) {
             $sawDoc = true;
             $startIdx--;
+
             continue;
         }
         break;

@@ -84,7 +84,6 @@ final class ManagerDashboardService
             ->values()
             ->all();
 
-
         $unpaidCommissions = Commission::query()
             ->where('is_paid', false)
             ->get(['technician_id', 'amount']);
@@ -242,6 +241,7 @@ final class ManagerDashboardService
             ],
         ];
     }
+
     private function formatPeso(string $amount): string
     {
         return '₱ '.number_format((float) $amount, 2);

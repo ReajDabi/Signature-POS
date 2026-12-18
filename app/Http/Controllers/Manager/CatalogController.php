@@ -190,4 +190,5 @@ class CatalogController extends Controller
             'scope' => $service->branch_id === null ? 'global' : 'branch',
             'is_active' => (bool) $service->is_active,
         ];
-    }}
+    }
+}

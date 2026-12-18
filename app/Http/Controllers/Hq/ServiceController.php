@@ -129,4 +129,5 @@ class ServiceController extends Controller
                 ->values()
                 ->all(),
         ];
-    }}
+    }
+}
